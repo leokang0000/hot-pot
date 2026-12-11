@@ -6,7 +6,304 @@
   <meta name="theme-color" content="#1d1b3a">
   <meta name="description" content="一款夜市風像素料理小遊戲：把各種食材丟進酸菜白肉鍋，看評審怎麼吐槽你。">
   <title>酸菜白肉鍋大師</title>
-  <link rel="stylesheet" href="css/style.css">
+  <style>
+:root {
+  --ink: #2b1d12;
+  --night: #1d1b3a;
+  --night-2: #2a2752;
+  --paper: #fff4e0;
+  --paper-2: #f6e3bf;
+  --red: #d94a3a;
+  --red-dark: #a8342a;
+  --gold: #f5c542;
+  --green: #4caf50;
+  --orange: #f08a24;
+  --muted: #7a6a58;
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  --px: 3px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background:
+    radial-gradient(circle, rgba(245, 197, 66, .35) 0 2px, transparent 3px) 0 0 / 56px 56px,
+    radial-gradient(circle, rgba(255, 122, 89, .25) 0 2px, transparent 3px) 28px 28px / 56px 56px,
+    var(--night);
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.pixel { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+.app { display: flex; flex-direction: column; height: 100dvh; }
+
+/* ── 上方資訊區 ── */
+.topbar { position: relative; flex: none; background: var(--night-2); border-bottom: var(--px) solid var(--ink); }
+.awning {
+  height: 18px;
+  background: repeating-linear-gradient(90deg, var(--red) 0 36px, var(--paper) 36px 72px);
+  border-bottom: var(--px) solid var(--ink);
+}
+.awning::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 18px; height: 8px;
+  background:
+    radial-gradient(circle at 6px 4px, #f5c542 0 3px, transparent 4px) 0 0 / 46px 8px repeat-x,
+    radial-gradient(circle at 29px 4px, #ff7a59 0 3px, transparent 4px) 0 0 / 46px 8px repeat-x;
+}
+.topbar-inner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 12px 16px 6px; flex-wrap: wrap; }
+.logo {
+  margin: 0; font-size: 20px; font-weight: 900; color: var(--gold); letter-spacing: 1px;
+  text-shadow: 3px 3px 0 var(--ink), -1px -1px 0 var(--ink);
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+}
+.logo small { font-size: 13px; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+.stats { display: flex; gap: 6px; margin: 0; flex-wrap: wrap; }
+.stat {
+  background: var(--paper); border: var(--px) solid var(--ink); box-shadow: 0 var(--px) 0 var(--ink);
+  padding: 1px 6px; display: flex; gap: 4px; align-items: baseline; font-size: 12px;
+}
+.stat dt { color: var(--muted); font-weight: 700; }
+.stat dd { margin: 0; font-weight: 900; }
+.help-btn {
+  position: absolute; top: 8px; right: 12px; min-height: 32px; padding: 2px 10px; cursor: pointer;
+  background: var(--gold); border: var(--px) solid var(--ink); box-shadow: 0 var(--px) 0 var(--ink); font-weight: 900; font-size: 13px;
+}
+.help-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#stat-time { font-variant-numeric: tabular-nums; min-width: 2.6em; }
+#stat-status[data-level="1"] { color: var(--orange); }
+#stat-status[data-level="2"] { color: var(--red); }
+#stat-status[data-level="3"] { color: #fff; background: var(--ink); padding: 0 4px; }
+
+/* ── 版面 ── */
+.screen { flex: 1; min-height: 0; }
+.cook { display: flex; flex-direction: column; }
+.stage {
+  flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 6px;
+  background: linear-gradient(#3b2f5e, #2a2752);
+  border-bottom: var(--px) solid var(--ink);
+}
+.pantry { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper-2); }
+
+/* ── 鍋子 ── */
+.pot-wrap { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; }
+.pot-canvas { display: block; height: min(26dvh, 62vw); width: auto; aspect-ratio: 4 / 3; max-width: 100%; touch-action: manipulation; cursor: pointer; }
+.boss { align-self: stretch; display: flex; align-items: center; gap: 8px; pointer-events: none; min-height: 44px; }
+.boss img { width: 40px; height: 40px; flex: none; filter: drop-shadow(2px 2px 0 var(--ink)); }
+.bubble {
+  margin: 0; position: relative; background: #fff; border: var(--px) solid var(--ink); box-shadow: 0 var(--px) 0 var(--ink);
+  padding: 4px 10px; font-size: 13px; font-weight: 700; line-height: 1.35; flex: 1;
+}
+.bubble::before { content: ""; position: absolute; left: -12px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-right-color: var(--ink); }
+.bubble.pop { animation: pop .28s steps(4); }
+.bubble[data-mood="S"], .bubble[data-mood="A"] { background: #eaf7d9; }
+.bubble[data-mood="B"] { background: #fff6cf; }
+.bubble[data-mood="C"] { background: #ffe3d6; }
+.bubble[data-mood="D"] { background: #ffd2d2; }
+.bubble[data-mood="warn"] { background: #ffe9a8; }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+/* ── 湯量、火力、加湯 ── */
+.hud { display: flex; align-items: center; gap: 8px; }
+.soup-gauge { flex: 1; min-width: 0; color: var(--paper); font-size: 12px; font-weight: 700; }
+.soup-gauge b { font-variant-numeric: tabular-nums; }
+.soup-gauge .meter { height: 14px; margin-top: 2px; }
+.soup-gauge .meter i { background: #7ec8e3; transition: width .2s linear; }
+.soup-gauge .meter i[data-low="true"] { background: var(--red); animation: blink .6s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .4; } }
+.fire { flex: none; display: flex; align-items: center; background: var(--paper); border: var(--px) solid var(--ink); box-shadow: 0 var(--px) 0 var(--ink); }
+.fire button { width: 44px; height: 44px; border: 0; background: var(--paper-2); font-weight: 900; font-size: 18px; cursor: pointer; padding: 0; }
+.fire button:disabled { opacity: .35; cursor: not-allowed; }
+.fire button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.fire b { min-width: 3em; text-align: center; font-size: 14px; padding: 0 2px; }
+.fire b[data-fire="0"] { color: var(--muted); }
+.fire b[data-fire="1"] { color: var(--orange); }
+.fire b[data-fire="2"] { color: var(--red); }
+.fire b[data-fire="3"] { color: #fff; background: var(--red); }
+.soup-btn { flex: none; font-size: 15px; padding: 6px 12px; min-height: 44px; }
+
+/* ── 鍋內清單 ── */
+.pot-list-head { display: flex; align-items: baseline; gap: 8px; color: var(--paper); font-weight: 900; font-size: 14px; }
+.pot-list-head small { color: #b9b3d9; font-weight: 400; font-size: 12px; }
+.chips { list-style: none; margin: 4px 0 0; padding: 0 0 4px; display: flex; gap: 6px; overflow-x: auto; min-height: 40px; scrollbar-width: thin; }
+.chips .empty { color: #b9b3d9; font-size: 13px; align-self: center; }
+.chip {
+  flex: none; display: flex; align-items: center; gap: 4px; background: var(--paper); border: var(--px) solid var(--ink);
+  padding: 2px 2px 2px 6px; font-size: 13px; font-weight: 700; animation: pop .25s steps(3);
+}
+.chip img { width: 24px; height: 24px; }
+.chip b { color: var(--red); }
+.chip .doneness { font-style: normal; font-size: 11px; font-weight: 900; padding: 1px 4px; border: 2px solid var(--ink); background: #ddd; white-space: nowrap; }
+.chip .doneness[data-level="raw"] { background: #ffd2d2; color: var(--red-dark); }
+.chip .doneness[data-level="done"] { background: #d6f2c4; color: #2f6b1c; }
+.chip .doneness[data-level="over"] { background: #e8d2b8; color: #6b4226; }
+.chip button {
+  width: 32px; height: 32px; border: var(--px) solid var(--ink); background: var(--red); color: #fff; font-weight: 900;
+  cursor: pointer; line-height: 1; padding: 0;
+}
+
+/* ── 按鈕 ── */
+.actions { display: flex; gap: 8px; }
+.btn {
+  flex: 1; min-height: 44px; padding: 8px 14px; border: var(--px) solid var(--ink); box-shadow: 0 4px 0 var(--ink);
+  font-weight: 900; font-size: 16px; cursor: pointer; transition: transform .05s;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn:focus-visible, .card:focus-visible, .tab:focus-visible, .chip button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.btn-primary { background: var(--red); color: #fff; text-shadow: 2px 2px 0 var(--red-dark); }
+.btn-ghost { background: var(--paper); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* ── 分類分頁 ── */
+.tabs {
+  flex: none; display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px 0; background: var(--red);
+  border-bottom: var(--px) solid var(--ink); scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 10px; cursor: pointer;
+  background: var(--paper-2); border: var(--px) solid var(--ink); border-bottom: 0; font-weight: 900; font-size: 14px;
+  position: relative; top: var(--px);
+}
+.tab img { width: 24px; height: 24px; }
+.tab[aria-selected="true"] { background: var(--paper); }
+
+/* ── 食材卡 ── */
+.grid {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: grid; gap: 10px; align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-auto-rows: max-content;
+  background: repeating-linear-gradient(45deg, #f6e3bf 0 12px, #f1dbb2 12px 24px);
+}
+.card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 8px;
+  background: var(--paper); border: var(--px) solid var(--ink); box-shadow: 0 4px 0 var(--ink); cursor: pointer; text-align: center;
+  min-height: 44px;
+}
+.card:hover img { transform: translateY(-3px) rotate(-4deg); }
+.card:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.card img { width: 44px; height: 44px; transition: transform .12s steps(2); }
+.card .name { font-weight: 900; font-size: 15px; }
+.card .desc { font-size: 11px; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .badge {
+  position: absolute; top: -8px; right: -8px; min-width: 26px; height: 26px; padding: 0 4px; background: var(--red); color: #fff;
+  border: var(--px) solid var(--ink); font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center;
+}
+.card.full { opacity: .55; }
+
+/* 飛進鍋子的食材 */
+.flyer { position: fixed; z-index: 50; pointer-events: none; width: 56px; height: 56px; }
+
+/* ── 結果頁 ── */
+.result { overflow-y: auto; padding: 16px; }
+.result-card {
+  max-width: 640px; margin: 0 auto; background: var(--paper); border: var(--px) solid var(--ink); box-shadow: 0 6px 0 var(--ink);
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.result-title { margin: 0; text-align: center; font-weight: 900; font-size: 20px; }
+.result-pot { position: relative; display: flex; justify-content: center; background: #2a2752; border: var(--px) solid var(--ink); padding: 8px; overflow: hidden; }
+.result-pot .pot-canvas { height: min(40dvh, 64vw); cursor: default; }
+.judge { position: absolute; right: 12px; bottom: 8px; width: 56px; height: 56px; filter: drop-shadow(2px 2px 0 var(--ink)); }
+.judge.sick { animation: sick .5s steps(2) .6s infinite; filter: drop-shadow(2px 2px 0 var(--ink)) hue-rotate(70deg) saturate(1.4); }
+@keyframes sick { 50% { transform: translateX(-3px) rotate(-4deg); } }
+.judge.flee { animation: flee 1.6s steps(8) .8s forwards; }
+@keyframes flee {
+  0% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-8deg); }
+  100% { transform: translateX(160px) rotate(20deg); opacity: 0; }
+}
+.score { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+.score-num { font-weight: 900; color: var(--red); line-height: 1; }
+.score-num span { font-size: 72px; text-shadow: 4px 4px 0 var(--ink); }
+.score-num small { font-size: 22px; color: var(--ink); }
+.grade {
+  background: var(--red); color: #fff; font-weight: 900; font-size: 20px; padding: 6px 14px; border: var(--px) solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink); text-shadow: 2px 2px 0 var(--red-dark);
+}
+.bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 86px 1fr 52px; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.bar-row .val { text-align: right; font-variant-numeric: tabular-nums; }
+.meter { height: 18px; background: #5b5b66; border: var(--px) solid var(--ink); position: relative; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--green); transition: width 1s steps(12); }
+.cook-line { margin: 0; font-size: 14px; font-weight: 700; padding: 6px 10px; border: 2px solid var(--ink); background: #e9f6df; }
+.cook-line[data-bad="true"] { background: #ffe3d6; }
+.disaster-head { display: flex; justify-content: space-between; font-weight: 900; margin-bottom: 4px; }
+.disaster .meter { height: 24px; }
+.disaster .meter i { background: repeating-linear-gradient(45deg, var(--red) 0 8px, #ff7a59 8px 16px); }
+.facts { margin: 0; display: grid; grid-template-columns: 1fr; gap: 6px; }
+.facts div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; background: var(--paper-2); border: 2px solid var(--ink); padding: 6px 8px; }
+.facts dt { font-weight: 900; color: var(--muted); font-size: 14px; }
+.facts dd { margin: 0; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.facts dd img { width: 28px; height: 28px; }
+.comment {
+  margin: 0; background: #fff; border: var(--px) solid var(--ink); padding: 12px 14px; font-size: 16px; line-height: 1.6; font-weight: 500;
+  position: relative;
+}
+.comment::before { content: "評審講評"; display: block; font-weight: 900; color: var(--red); font-size: 13px; margin-bottom: 2px; }
+.result-actions { display: flex; gap: 8px; }
+
+/* ── 對話框 ── */
+.modal { position: fixed; inset: 0; z-index: 100; background: rgba(15, 12, 35, .72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal-box {
+  width: 100%; max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--paper);
+  border: var(--px) solid var(--ink); box-shadow: 0 6px 0 var(--ink); padding: 16px; animation: pop .25s steps(3);
+}
+.modal-box h3 { margin: 0 0 8px; font-weight: 900; }
+.modal-body { font-size: 15px; line-height: 1.5; }
+.modal-body .mini-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.modal-body .mini-chips span { display: inline-flex; align-items: center; gap: 2px; background: var(--paper-2); border: 2px solid var(--ink); padding: 0 6px 0 2px; font-size: 13px; font-weight: 700; }
+.modal-body .mini-chips img { width: 22px; height: 22px; }
+.modal-body .card-preview { width: 100%; border: var(--px) solid var(--ink); display: block; margin: 4px 0 8px; }
+.modal-body .warn-box { margin: 8px 0 0; padding: 6px 10px; background: #ffe3d6; border: 2px solid var(--red); font-weight: 700; font-size: 14px; }
+.help-sec h4 { margin: 10px 0 2px; color: var(--red); font-size: 15px; }
+.help-sec p { margin: 0 0 4px; }
+.modal-body .note { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.modal-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.modal-actions .btn { flex: 1 1 120px; font-size: 15px; }
+
+/* ── 寬螢幕：左鍋右食材 ── */
+@media (min-width: 900px) {
+  .topbar-inner { padding: 14px 24px 10px; }
+  .logo { font-size: 28px; }
+  .cook { flex-direction: row; }
+  .stage { width: 46%; max-width: 640px; border-bottom: 0; border-right: var(--px) solid var(--ink); padding: 20px 24px; gap: 12px; overflow-y: auto; }
+  .stat { font-size: 13px; padding: 2px 8px; }
+  .pot-canvas { height: auto; width: 100%; }
+  .boss img { width: 56px; height: 56px; }
+  .bubble { font-size: 15px; padding: 6px 12px; }
+  .card .desc { font-size: 12px; }
+  .chips { flex-wrap: wrap; overflow: visible; }
+  .topbar-inner { justify-content: flex-start; }
+  .logo { margin-right: auto; }
+  .help-btn { position: static; font-size: 15px; min-height: 36px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); padding: 16px; gap: 14px; }
+  .card img { width: 64px; height: 64px; }
+  .tabs { padding: 10px 16px 0; flex-wrap: wrap; }
+  .facts { grid-template-columns: 1fr; }
+  .result { padding: 24px; }
+}
+
+/* 矮螢幕手機（橫向）：鍋子縮小 */
+/* 手機：多了火力列，省下標題列與一點鍋子高度，留給下方食材區 */
+@media (max-width: 899px) {
+  .pot-list-head { display: none; }
+  .pot-canvas { height: min(24dvh, 60vw); }
+  .stage { gap: 5px; }
+}
+
+@media (max-height: 560px) and (max-width: 899px) {
+  .pot-canvas { height: 34dvh; }
+  .pot-list-head small { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
 </head>
 <body>
   <div class="app">
@@ -100,14 +397,3148 @@
   </div>
 
   <!-- 不用 ES module：雙擊 index.html（file://）也能執行 -->
-  <script src="js/ingredients.js"></script>
-  <script src="js/sprites.js"></script>
-  <script src="js/rules.js"></script>
-  <script src="js/cooking.js"></script>
-  <script src="js/scoring.js"></script>
-  <script src="js/render.js"></script>
-  <script src="js/share.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/main.js"></script>
+  <script>
+/* 食材資料庫：新增食材只要在這裡加一筆 add()，再到 sprites.js 補一張像素圖。 */
+(function (H) {
+  'use strict';
+
+  H.Config = { maxPerItem: 3, maxTotal: 20 };
+
+  H.Categories = [
+    { id: 'meat', name: '肉類' },
+    { id: 'veg', name: '蔬菜' },
+    { id: 'mushroom', name: '菇類' },
+    { id: 'hotpot', name: '火鍋料' },
+    { id: 'seafood', name: '海鮮' },
+    { id: 'starch', name: '澱粉類' },
+    { id: 'seasoning', name: '調味料' },
+    { id: 'drink', name: '飲料' },
+    { id: 'fruit', name: '水果' },
+    { id: 'dessert', name: '甜點' },
+    { id: 'weird', name: '奇怪的東西' },
+  ];
+
+  // S = A★ 核心、A 正統、B 勉強、C 不搭、D 荒謬
+  H.Tiers = {
+    S: { name: '核心', rank: 0 },
+    A: { name: '正統', rank: 1 },
+    B: { name: '勉強', rank: 2 },
+    C: { name: '不搭', rank: 3 },
+    D: { name: '荒謬', rank: 4 },
+  };
+
+  const list = [];
+  // extra: tint（湯色）、tintWeight（湯色權重）
+  function add(id, name, cat, tier, desc, quips, extra) {
+    list.push(Object.assign({ id, name, cat, tier, desc, quips }, extra || {}));
+  }
+
+  // 肉類
+  add('pork-belly', '五花肉', 'meat', 'S', '肥瘦相間的白肉主角', ['白肉下鍋，這鍋開始有靈魂了！', '五花肉：我才是今天的主角。', '肥瘦三層，湯頭香到隔壁攤。']);
+  add('pork-slice', '豬肉片', 'meat', 'A', '涮兩下就能吃', ['薄薄一片，涮一下剛剛好。', '沒有五花肉，豬肉片也撐得住場面。']);
+  add('blood-sausage', '血腸', 'meat', 'A', '東北酸菜鍋的經典配角', ['懂吃！血腸是東北人的堅持。', '老饕才知道要加血腸。']);
+  add('bacon', '培根', 'meat', 'B', '煙燻味有點搶戲', ['早餐跑錯鍋了吧？', '培根的煙燻味正在跟酸白菜談判。']);
+  add('sausage', '香腸', 'meat', 'B', '夜市烤香腸掉進鍋', ['這是從隔壁烤香腸攤偷來的嗎？', '香腸：我只是路過。']);
+  add('chicken-cutlet', '雞排', 'meat', 'C', '比臉還大的炸雞排', ['雞排下鍋，酥皮瞬間變濕皮。', '你知道雞排泡湯就不脆了吧？']);
+  add('fried-chicken', '炸雞', 'meat', 'C', '外酥內嫩，下鍋就不酥了', ['炸雞：我好不容易才變酥的……', '評審默默把炸雞撈出來吃掉了。']);
+
+  // 蔬菜
+  add('sour-cabbage', '酸白菜', 'veg', 'S', '酸菜白肉鍋的靈魂', ['這才是酸菜白肉鍋的靈魂！', '酸香撲鼻，老闆露出欣慰的笑容。', '再多一點酸白菜，湯會更夠味！'], { tint: '#e9e2a0' });
+  add('napa', '大白菜', 'veg', 'A', '煮久了會甜', ['大白菜一下鍋，湯就甜了。', '白菜配酸白菜，親上加親。']);
+  add('cabbage', '高麗菜', 'veg', 'A', '台灣火鍋必備', ['高麗菜，台灣火鍋的老朋友。', '清甜爽脆，加分！']);
+  add('crown-daisy', '茼蒿', 'veg', 'A', '香氣獨特的火鍋青菜', ['茼蒿的香氣，懂的人就懂。', '加點青菜，評審覺得你很健康。']);
+  add('corn', '玉米', 'veg', 'A', '讓湯頭帶點甜味', ['玉米讓湯頭甜甜的。', '啃玉米的時候請注意形象。']);
+  add('tomato', '番茄', 'veg', 'B', '酸上加酸', ['番茄加酸白菜，這鍋是要酸到哪裡去？', '評審：這是不是變成番茄鍋了？'], { tint: '#e0553e' });
+  add('taro', '芋頭', 'veg', 'B', '煮久了會化在湯裡', ['芋頭一煮就化，湯變得濃稠了。', '芋頭控很開心，酸菜控有點擔心。'], { tint: '#cbb5d6' });
+  add('sweet-potato', '地瓜', 'veg', 'B', '台灣人的國民澱粉', ['地瓜很營養，但跟酸白菜不太熟。', '甜甜的地瓜，和酸酸的湯正在磨合。']);
+  add('kimchi', '泡菜', 'veg', 'B', '韓國來的遠房表親', ['泡菜：酸白菜是我失散多年的兄弟。', '這鍋開始有點韓劇的味道了。'], { tint: '#d9542e' });
+
+  // 菇類
+  add('enoki', '金針菇', 'mushroom', 'A', '火鍋常客，明天見', ['金針菇：See you tomorrow！', '火鍋必備，滑嫩順口。']);
+  add('shiitake', '香菇', 'mushroom', 'A', '湯頭的鮮味來源', ['香菇讓湯更鮮了！', '一朵香菇，香氣加倍。']);
+  add('shimeji', '鴻喜菇', 'mushroom', 'A', '一叢一叢超可愛', ['鴻喜菇一叢下去，口感滿分。', '菇菇家族報到！']);
+  add('wood-ear', '木耳', 'mushroom', 'A', '脆脆的黑色寶石', ['木耳脆脆的，口感很有層次。', '黑木耳：我是低調的配角。']);
+
+  // 火鍋料
+  add('frozen-tofu', '凍豆腐', 'hotpot', 'A', '吸飽湯汁的海綿', ['凍豆腐準備把湯吸乾！', '咬一口就爆汁，小心燙！']);
+  add('tofu', '豆腐', 'hotpot', 'A', '嫩嫩一塊，小心夾', ['嫩豆腐要輕輕放。', '豆腐：請溫柔對待我。']);
+  add('tofu-skin', '豆皮', 'hotpot', 'A', '吸湯吸到飽', ['豆皮吸飽湯汁，超好吃。', '炸豆皮下鍋，滋滋作響。']);
+  add('duck-blood', '鴨血', 'hotpot', 'A', '滑嫩的紅寶石', ['鴨血滑嫩，台式火鍋魂上身。', '麻辣鍋的鴨血跑來串門子。']);
+  add('meatball', '丸子', 'hotpot', 'A', '彈牙的貢丸', ['貢丸彈彈彈！', '丸子一下鍋，小朋友都笑了。']);
+  add('egg-dumpling', '蛋餃', 'hotpot', 'A', '金黃色的小元寶', ['蛋餃像小元寶，吃了發大財。', '金黃蛋餃，火鍋界的模範生。']);
+  add('fish-dumpling', '魚餃', 'hotpot', 'A', '咬下去有湯汁', ['魚餃咬下去有湯汁噴出來！', '冷凍櫃的常客報到。']);
+  add('egg', '雞蛋', 'hotpot', 'B', '打下去變蛋花湯', ['蛋一打，整鍋變蛋花湯。', '雞蛋：我可以是任何料理。'], { tint: '#f3dc8a' });
+  add('cheese', '起司', 'hotpot', 'B', '會牽絲的那種', ['起司融化了，酸白菜被牽絲纏住了。', '這鍋正在往韓式部隊鍋靠攏。'], { tint: '#f5d36a' });
+
+  // 海鮮
+  add('shrimp', '蝦子', 'seafood', 'A', '鮮甜海味', ['蝦子變紅了，代表熟了！', '海味加入，湯頭更鮮。']);
+  add('clam', '蛤蜊', 'seafood', 'A', '開口就熟了', ['蛤蜊開口笑，湯頭鮮到不行！', '蛤蜊：我開了，你可以吃了。']);
+  add('fish-slice', '魚片', 'seafood', 'A', '涮一下就熟', ['魚片薄薄的，涮兩下就好。', '清爽的魚片，評審點頭。']);
+
+  // 澱粉類
+  add('glass-noodle', '冬粉', 'starch', 'A', '最後吸飽湯汁的精華', ['冬粉最後下，吸飽整鍋精華。', '酸菜白肉鍋配冬粉，天作之合！']);
+  add('udon', '烏龍麵', 'starch', 'B', '粗粗的很飽足', ['烏龍麵很 Q，只是這鍋有點擠了。', '這是要煮成酸菜烏龍麵嗎？']);
+  add('ramen', '拉麵', 'starch', 'B', '應該待在豚骨湯裡', ['拉麵：我走錯湯了嗎？', '日本拉麵師傅看了會沉默。']);
+  add('fries', '薯條', 'starch', 'C', '速食店的金黃條', ['薯條泡湯，軟爛無比。', '這是把速食套餐倒進鍋裡了吧？']);
+  add('popcorn', '爆米花', 'starch', 'C', '電影院限定', ['爆米花在湯上漂浮，像一群小雲朵。', '你是不是一邊看電影一邊煮？']);
+
+  // 調味料
+  add('garlic', '蒜頭', 'seasoning', 'A', '香氣基本款', ['蒜頭爆香，整條街都聞到了。', '有蒜頭，才有台灣味。']);
+  add('scallion', '蔥', 'seasoning', 'A', '撒一把，香氣倍增', ['撒一把蔥花，顏值加分！', '蔥：我負責畫龍點睛。']);
+  add('chili', '辣椒', 'seasoning', 'A', '小辣怡情', ['加點辣，湯頭更有精神。', '小心，辣椒籽會噴！'], { tint: '#e0603a', tintWeight: 0.5 });
+  add('sesame-paste', '麻醬', 'seasoning', 'A', '東北沾醬三寶之一', ['麻醬到位，東北老鄉點頭了。', '濃郁麻醬，沾什麼都好吃。'], { tint: '#c9a46a' });
+  add('chive-sauce', '韭菜花醬', 'seasoning', 'A', '東北沾醬三寶之二', ['韭菜花醬，正宗吃法！', '這味道，老闆說你是內行人。']);
+  add('fermented-tofu', '豆腐乳', 'seasoning', 'A', '東北沾醬三寶之三', ['豆腐乳一加，鹹香立刻出來。', '小小一塊，味道超濃。'], { tint: '#d9785a', tintWeight: 0.5 });
+  add('curry', '咖哩塊', 'seasoning', 'B', '一塊就能改變整鍋顏色', ['咖哩塊下去，這鍋準備改名了。', '酸白菜：我的戲份被咖哩搶走了。'], { tint: '#d9a131', tintWeight: 2 });
+
+  // 飲料
+  add('rice-wine', '米酒', 'drink', 'A', '紅標米酒，去腥提香', ['紅標米酒，台灣料理的祕密武器！', '嗆一下米酒，香氣都出來了。']);
+  add('milk', '鮮奶', 'drink', 'B', '牛奶火鍋？', ['你確定這不是在煮牛奶鍋？', '鮮奶遇到酸，表情有點緊張。'], { tint: '#fffaf0', tintWeight: 1.5 });
+  add('beer', '啤酒', 'drink', 'B', '台灣啤酒入鍋', ['啤酒入鍋，酒香四溢。', '老闆：這瓶本來是我要喝的。'], { tint: '#e8c25a' });
+  add('cola', '可樂', 'drink', 'C', '氣泡滿滿的黑色飲料', ['可樂下鍋，鍋子開始冒奇怪的氣泡。', '這是可樂燉肉的親戚嗎？'], { tint: '#3a1f14', tintWeight: 2 });
+  add('bubble-tea', '珍珠奶茶', 'drink', 'C', '台灣之光，但不是在這裡', ['珍奶是台灣之光，但不是這種用法。', '全糖少冰……倒進火鍋？'], { tint: '#c49a6c', tintWeight: 1.5 });
+  add('yakult', '養樂多', 'drink', 'C', '一天一瓶，不是一鍋一瓶', ['養樂多：我是幫助消化的，不是幫忙煮湯的。', '酸酸甜甜，跟酸白菜撞酸了。'], { tint: '#f5efd6' });
+  add('black-coffee', '黑咖啡', 'drink', 'C', '提神醒腦', ['湯頭多了一股苦味，評審清醒了。', '這鍋適合熬夜加班的時候吃。'], { tint: '#2b1a10', tintWeight: 2 });
+
+  // 水果
+  add('pineapple', '鳳梨', 'fruit', 'B', '酸甜的旺來', ['鳳梨下鍋，旺來旺來！', '酸甜鳳梨意外地跟豬肉很合。']);
+  add('apple', '蘋果', 'fruit', 'B', '燉湯會變甜', ['蘋果燉湯，有點日式咖哩的錯覺。', '一天一蘋果，評審遠離我。']);
+  add('strawberry', '草莓', 'fruit', 'C', '大湖草莓', ['草莓在湯裡載浮載沉，好可憐。', '這是草莓季限定的錯誤。'], { tint: '#f28da0' });
+  add('watermelon', '西瓜', 'fruit', 'C', '夏天的消暑聖品', ['熱騰騰的西瓜，你吃過嗎？', '西瓜：我本來是要冰的。'], { tint: '#f06a7a' });
+  add('banana', '香蕉', 'fruit', 'C', '軟軟甜甜', ['香蕉煮熟後變得非常軟爛。', '評審想起小時候吃的副食品。']);
+
+  // 甜點
+  add('chocolate', '巧克力', 'dessert', 'C', '可可含量 70%', ['你確定這不是在煮甜點？', '巧克力融化了，湯開始變成咖啡色。'], { tint: '#5a3220', tintWeight: 2.5 });
+  add('tapioca', '珍珠', 'dessert', 'C', '只有珍珠，沒有奶茶', ['珍珠：我的奶茶呢？', '一顆顆在湯裡滾，像在玩彈珠。']);
+  add('pudding', '布丁', 'dessert', 'C', '經典焦糖布丁', ['布丁一下去就散了……', '焦糖味飄出來了，評審很困惑。'], { tint: '#f2c46d' });
+  add('ice-cream', '冰淇淋', 'dessert', 'C', '一下鍋就融化', ['冰淇淋：我撐不過三秒。', '冷熱交替，評審的腦袋也當機了。'], { tint: '#fbe1ec', tintWeight: 1.5 });
+  add('marshmallow', '棉花糖', 'dessert', 'C', '烤的比較好吃', ['棉花糖在湯上膨脹了！', '這鍋開始有營火晚會的氣氛。']);
+  add('oreo', 'Oreo', 'dessert', 'C', '扭一扭、舔一舔、泡一泡', ['Oreo：說好的泡牛奶呢？', '扭一扭、舔一舔、丟進火鍋。'], { tint: '#3a3a3a' });
+  add('donut', '甜甜圈', 'dessert', 'C', '中間有個洞', ['甜甜圈的洞正好可以裝湯。', '糖霜融化了，湯變得甜甜的。']);
+  add('pineapple-cake', '鳳梨酥', 'dessert', 'C', '台灣伴手禮', ['觀光客的伴手禮掉進鍋裡了！', '鳳梨酥：我是來送禮的，不是來洗澡的。']);
+  add('egg-tart', '蛋塔', 'dessert', 'C', '酥皮蛋塔', ['蛋塔的酥皮正在湯裡哭泣。', '這是葡式酸菜白肉鍋嗎？']);
+  add('waffle', '鬆餅', 'dessert', 'C', '格子裡可以裝湯', ['鬆餅的格子剛好可以裝湯，很有效率。', '早午餐店老闆表示疑惑。']);
+
+  // 奇怪的東西（卡通化道具，不涉及真實食用）
+  add('leather-shoe', '皮鞋', 'weird', 'D', '擦得亮晶晶的上班族皮鞋', ['老闆，你是不是拿錯東西了？', '皮鞋燉湯，這是卓別林的料理嗎？', '評審低頭看了看自己的腳。'], { tint: '#6b4226' });
+  add('slipper', '拖鞋', 'weird', 'D', '台灣人的藍白拖', ['藍白拖下鍋，台味滿分，但不能吃。', '媽媽的拖鞋怎麼在這裡！']);
+  add('sock', '襪子', 'weird', 'D', '剛脫下來的', ['那個……這雙襪子是新的嗎？', '評審決定先戴上口罩。']);
+  add('keyboard', '鍵盤', 'weird', 'D', '機械式青軸', ['這鍋有點科技感。', '喀噠喀噠，湯在打字。', '按下 Enter 也不能讓這鍋變好吃。'], { tint: '#3b82f6', tintWeight: 4 });
+  add('mouse', '滑鼠', 'weird', 'D', '無線藍牙款', ['滑鼠在湯裡點擊了兩下。', '這鍋準備要上網了。']);
+  add('phone', '手機', 'weird', 'D', '最新款，但進水了', ['手機防水等級：這鍋不在保固範圍。', '鍋裡傳來訊息通知聲。']);
+  add('remote', '遙控器', 'weird', 'D', '永遠找不到的那支', ['終於找到遙控器了，可惜在鍋裡。', '按一下，看能不能轉台成麻辣鍋。']);
+  add('gamepad', '遊戲手把', 'weird', 'D', '連打按鈕已磨損', ['這鍋開始有電競味了。', '評審按下了「暫停」。']);
+  add('lego', '樂高積木', 'weird', 'D', '踩到會痛的那種', ['樂高積木：踩到痛，吃到更痛。', '這鍋可以組成一台車了。']);
+  add('toilet-brush', '馬桶刷', 'weird', 'D', '請勿詢問來源', ['評審已經開始懷疑人生。', '老闆默默拿起電話。', '衛生局正在路上。']);
+  add('key', '鑰匙', 'weird', 'D', '家門鑰匙', ['你等一下要怎麼回家？', '鑰匙在鍋底叮叮噹噹。']);
+  add('tire', '輪胎', 'weird', 'D', '汽車用', ['你是怎麼把輪胎塞進鍋裡的？', '這鍋準備上高速公路了。'], { tint: '#2a2a2a' });
+  add('fan', '電風扇', 'weird', 'D', '老牌大同電扇', ['電風扇在鍋裡，蒸氣被吹得到處都是。', '強風模式啟動！']);
+  add('rubber-duck', '橡皮鴨', 'weird', 'D', '洗澡好夥伴', ['呱！', '橡皮鴨以為這是浴缸。']);
+  add('easycard', '悠遊卡', 'weird', 'D', '餘額 87 元', ['嗶——扣款成功。', '悠遊卡：這鍋不在捷運路線上。']);
+  add('receipt', '發票', 'weird', 'D', '說不定會中獎', ['發票先別煮，月底要對獎！', '這鍋如果中獎，評審要分一半。']);
+
+  const PROTEIN_EXTRA = ['frozen-tofu', 'tofu', 'tofu-skin', 'duck-blood'];
+  list.forEach(function (it, i) {
+    it.order = i;
+    it.protein = it.cat === 'meat' || it.cat === 'seafood' || PROTEIN_EXTRA.indexOf(it.id) >= 0;
+  });
+
+  H.Ingredients = list;
+  H.byId = {};
+  list.forEach(function (it) { H.byId[it.id] = it; });
+})(window.HotPot = window.HotPot || {});
+
+</script>
+  <script>
+/* 像素圖：每張 16×16 字元陣列。'.' 為透明，其餘字母對應調色盤。
+ * 每張圖的 palette 會覆蓋 basePalette 的同名顏色；shape 可以共用同一個外型、只換顏色。 */
+(function (H) {
+  'use strict';
+
+  const basePalette = {
+    '.': null,
+    k: '#3b2a1a', K: '#1b1b1f', w: '#f4f1d0', W: '#ffffff',
+    y: '#d9d27a', Y: '#f5c542', o: '#f08a24', r: '#d94a3a', R: '#8e2a22',
+    p: '#f29bb0', P: '#fbd3dc', f: '#e88c8c', F: '#fbe6df',
+    g: '#9cb84a', G: '#4caf50', d: '#3f6f22',
+    b: '#9a6232', B: '#5a3418', t: '#d9a66b', T: '#f0d29c',
+    s: '#9aa0a6', S: '#5f6368', l: '#d7dbe0',
+    u: '#3b82f6', U: '#9cc9f5', n: '#1e3a5f', v: '#a66bd1', h: '#4a2a18', c: '#6fd3c8',
+  };
+
+  const E = '................';
+
+  const shapes = {
+    block: [E, E, E,
+      '...kkkkkkkkkk...',
+      '..kTTTTTTTTTkk..',
+      '.kTTTTTTTTTkyk..',
+      '.kkkkkkkkkkkyk..',
+      '.kyByyByyBykyk..',
+      '.kyyyByyyyykyk..',
+      '.kyByyyyByykyk..',
+      '.kyyyyByyBykyk..',
+      '.kyByyyByyykk...',
+      '.kkkkkkkkkkk....',
+      E, E, E],
+    ball: [E, E,
+      '.....kkkkkk.....',
+      '...kkttttttkk...',
+      '..kttTTttttttk..',
+      '.kttTTttttttttk.',
+      '.kttTtttttttttk.',
+      '.kttttttttttttk.',
+      '.kttttttttttbtk.',
+      '.ktttttttttbbtk.',
+      '..kttttttbbbtk..',
+      '...kkbbbbbbkk...',
+      '.....kkkkkk.....',
+      E, E, E],
+    dumpling: [E, E, E, E,
+      '......kkkk......',
+      '....kkytytkk....',
+      '...kytytytytk...',
+      '..kyyyyyyyyyyk..',
+      '.kyyyyyyyyyyyyk.',
+      '.kyyyyyyyyyyyyk.',
+      '..kkyyyyyyyykk..',
+      '....kkkkkkkk....',
+      E, E, E, E],
+    bowl: [E, E, E, E, E,
+      '.kkkkkkkkkkkkkk.',
+      '.kFFFFFFFFFFFFk.',
+      '.kfFfFfFfFfFfFk.',
+      'kkkkkkkkkkkkkkkk',
+      'krrrrrrrrrrrrrrk',
+      '.krrrWrrrrWrrrk.',
+      '..krrrrrrrrrrk..',
+      '...kkkkkkkkkk...',
+      '.....kkkkkk.....',
+      E, E],
+    jar: [E,
+      '....kkkkkkkk....',
+      '....krrrrrrk....',
+      '...kkkkkkkkkk...',
+      '...kWccccccck...',
+      '...kWccccccck...',
+      '...kWTTTTTTck...',
+      '...kWTRTRTTck...',
+      '...kWTTTTTTck...',
+      '...kWccccccck...',
+      '...kWccccccck...',
+      '...kkkkkkkkkk...',
+      E, E, E, E],
+    bottle: [
+      '......kkkk......',
+      '......kRRk......',
+      '......kkkk......',
+      '......kUUk......',
+      '......kUUk......',
+      '.....kUUUUk.....',
+      '....kUUUUUUk....',
+      '....kWUUUUUk....',
+      '....krrrrrrk....',
+      '....krWWWWrk....',
+      '....krrrrrrk....',
+      '....kWUUUUUk....',
+      '....kUUUUUUk....',
+      '....kUUUUUUk....',
+      '....kkkkkkkk....',
+      E],
+    cup: [
+      '........kk......',
+      '........kpk.....',
+      '...kkkkkkpkkk...',
+      '...kWWWWWpWWk...',
+      '...kkkkkkkkkk...',
+      '...kttttttttk...',
+      '...kWtttttttk...',
+      '...kWtttttttk...',
+      '...kWtttttttk...',
+      '....kWttttttk...',
+      '....kKtKtKtk....',
+      '....kKKtKKKk....',
+      '....kkkkkkkk....',
+      E, E, E],
+  };
+
+  const defs = {
+    // ── 肉類 ──
+    'pork-belly': { rows: [E, E, E,
+      '.kkkkkkkkkkkkkk.',
+      '.kFFFFFFFFFFFFk.',
+      '.kffffffffffffk.',
+      '.kffffffffffffk.',
+      '.kFFFFFFFFFFFFk.',
+      '.kffffffffffffk.',
+      '.kffffffffffffk.',
+      '.kFFFFFFFFFFFFk.',
+      '.kffffffffffffk.',
+      '.kRRRRRRRRRRRRk.',
+      '.kkkkkkkkkkkkkk.',
+      E, E] },
+    'pork-slice': { rows: [E, E, E, E,
+      '....kkkkkkkk....',
+      '..kkffffFfffkk..',
+      '.kffFFffffFfffk.',
+      '.kfffffFFfffffk.',
+      '.kfFffffffffFfk.',
+      '.kffffFFffffffk.',
+      '..kkfffffFffkk..',
+      '....kkkkkkkk....',
+      E, E, E, E] },
+    'blood-sausage': { palette: { R: '#6e1e1a', F: '#efe2c8' }, rows: [E, E, E, E,
+      '..kkkkkkkkkkkk..',
+      '.kRRRRRRRRRRRRk.',
+      'kRRFRRRRRFRRRRRk',
+      'kRRRRRFRRRRRFRRk',
+      'kRFRRRRRRFRRRRRk',
+      '.kRRRRRRRRRRRRk.',
+      '..kkkkkkkkkkkk..',
+      E, E, E, E, E] },
+    'bacon': { palette: { f: '#d96a5a', F: '#f6dccd' }, rows: [E, E, E,
+      '...kkkkkkkkkk...',
+      '..kffFffFffffk..',
+      '..kRRRRRRRRRRk..',
+      '..kFFFFFFFFFFk..',
+      '..kffffffffffk..',
+      '..kRRRRRRRRRRk..',
+      '..kFFFFFFFFFFk..',
+      '..kffFfffFfffk..',
+      '...kkkkkkkkkk...',
+      E, E, E, E] },
+    'sausage': { palette: { r: '#c2382e', R: '#8a1f1a' }, rows: [E, E, E, E, E,
+      '...kkkkkkkkkk...',
+      '.kkrrrrWrrrrrkk.',
+      'kBkrrrrrrrrrrkBk',
+      'kBkrRrrrrrRrrkBk',
+      '.kkRRRRRRRRRRkk.',
+      '...kkkkkkkkkk...',
+      E, E, E, E, E] },
+    'chicken-cutlet': { palette: { o: '#d98c2b', T: '#f2c66d' }, rows: [E,
+      '....kkkkkk......',
+      '..kkooTooTkk....',
+      '.kooTooooooTkk..',
+      '.koooooTooooook.',
+      'kooTooooooooTook',
+      'koooooTooooooook',
+      'koToooooooTooook',
+      'kooooooToooooook',
+      '.kooToooooooTok.',
+      '.koooooooooook..',
+      '..kooToooooook..',
+      '...kkoooooookk..',
+      '.....kkkkkkk....',
+      E, E] },
+    'fried-chicken': { palette: { o: '#d98c2b', T: '#f2c66d' }, rows: [E,
+      '.....kkkkk......',
+      '...kkoooTokk....',
+      '..koooToooook...',
+      '.kooTooooToook..',
+      '.koooooooooook..',
+      '.kooToooooTook..',
+      '..kooooooooook..',
+      '...kkoooooookk..',
+      '.....kkookk.....',
+      '.......kWk......',
+      '.......kWk......',
+      '......kWWWk.....',
+      '.....kWWkWWk....',
+      '......kk.kk.....',
+      E] },
+
+    // ── 蔬菜 ──
+    'sour-cabbage': { palette: { d: '#6f8f2e' }, rows: [
+      '......kkkk......',
+      '....kkggggkk....',
+      '...kgggddgggk...',
+      '..kggdggggdggk..',
+      '..kgdggggggdgk..',
+      '.kywwyyyyyywwyk.',
+      '.kwwywwwwwwywwk.',
+      '.kywwyyyyyywwyk.',
+      '.kwwywwwwwwywwk.',
+      '.kywwyyyyyywwyk.',
+      '..kwwywwwwywwk..',
+      '..kywwyyyywwyk..',
+      '...kwwywwywwk...',
+      '....kkwwwwkk....',
+      '......kkkk......',
+      E] },
+    'napa': { palette: { w: '#e6eccf' }, rows: [
+      '.....kkkkkk.....',
+      '...kkGGgGGGkk...',
+      '..kGGgGGGgGGGk..',
+      '..kGgGGgGGGgGk..',
+      '..kgGGGgGGgGGk..',
+      '..kGGgGGGGGgGk..',
+      '...kgGGgggGGk...',
+      '...kWWwWWwWWk...',
+      '...kWwWWWWwWk...',
+      '...kWWwWWwWWk...',
+      '...kWwWWWWwWk...',
+      '...kWWwWWwWWk...',
+      '....kWwWWwWk....',
+      '....kWWwwWWk....',
+      '.....kkkkkk.....',
+      E] },
+    'cabbage': { palette: { g: '#b8d878', G: '#7fae4a' }, rows: [E,
+      '.....kkkkkk.....',
+      '...kkgggggGkk...',
+      '..kggGgggGgggk..',
+      '.kgggGggGggGggk.',
+      '.kggggGGgggGggk.',
+      'kgGggggGGggggGgk',
+      'kggGggggGGgggggk',
+      'kgggGgggggGGgggk',
+      'kggggGgggggGgggk',
+      '.kgggGgggggGggk.',
+      '.kggggGgggGgggk.',
+      '..kggggGGggggk..',
+      '...kkggggggkk...',
+      '.....kkkkkk.....',
+      E] },
+    'crown-daisy': { rows: [E,
+      '...k..kk..k.....',
+      '..kGk.kGk.kGk...',
+      '.kGdGkkGkkGdGk..',
+      '.kGGdGGdGGdGGk..',
+      '..kGGdGdGdGGk...',
+      '...kGGddGdGk....',
+      '....kGGdGGk.....',
+      '.....kgdgk......',
+      '.....kgggk......',
+      '.....kgggk......',
+      '....kkgggkk.....',
+      '....kTTTTTk.....',
+      '.....kgggk......',
+      '......kkk.......',
+      E] },
+    'corn': { palette: { y: '#e0a820' }, rows: [E,
+      '......kkkk......',
+      '.....kYYYYk.....',
+      '....kYyYYyYk....',
+      '....kYYyYYYk....',
+      '....kyYYyYYk....',
+      '....kYYYYyYk....',
+      '...kgkYyYYkgk...',
+      '...kggkYYYkggk..',
+      '..kgGgkYyYkGgk..',
+      '..kgGGgkYkgGGk..',
+      '...kgGGgkgGGk...',
+      '....kgGGgGGk....',
+      '.....kggGgk.....',
+      '......kkkk......',
+      E] },
+    'tomato': { rows: [E,
+      '.......kk.......',
+      '.....kkGGkk.....',
+      '...kkrGdGrrkk...',
+      '..krrrrGrrrrrk..',
+      '.krWWrrrrrrrrrk.',
+      '.krWrrrrrrrrrrk.',
+      'krrrrrrrrrrrrrrk',
+      'krrrrrrrrrrrrrrk',
+      'krrrrrrrrrrrrRrk',
+      '.krrrrrrrrrrRrk.',
+      '.krrrrrrrrrRRrk.',
+      '..krrrrrrrRRrk..',
+      '...kkrrRRRrkk...',
+      '.....kkkkkk.....',
+      E] },
+    'taro': { palette: { v: '#b48ad6', b: '#8a6a52', B: '#6a4e3a' }, rows: [E,
+      '......kkkk......',
+      '....kkbbBbkk....',
+      '...kbbBbbbbbk...',
+      '..kbBBBBBBBBbk..',
+      '..kbbbbbbbbbbk..',
+      '.kbBBBBBBBBBBbk.',
+      '.kbbbbbbbbbbbbk.',
+      '.kbBBBBBBBBBBbk.',
+      '.kwwvwwwvwwwwwk.',
+      '.kwvwwwvwwwvwwk.',
+      '..kwwwvwwwwwk...',
+      '...kkwwwwvwkk...',
+      '.....kkkkkk.....',
+      E, E] },
+    'sweet-potato': { palette: { v: '#a34a6a', R: '#6e2a44', Y: '#f2c14e' }, rows: [E, E, E, E,
+      '....kkkkkkk.....',
+      '..kkvvvvvvvkk...',
+      '.kvvvvvvvvvvvYk.',
+      'kvvRvvvvvRvvvYYk',
+      'kvvvvvvRvvvvvYYk',
+      '.kvvvvvvvvvvvYk.',
+      '..kkvvvvvvvkk...',
+      '....kkkkkkk.....',
+      E, E, E, E] },
+    'kimchi': { palette: { o: '#f2a541', l: '#eef0f2' }, rows: [E, E, E,
+      '.....k.kk.k.....',
+      '....krkrrkrk....',
+      '...krrrorrrork..',
+      '..krorrrrorrrrk.',
+      '..kkkkkkkkkkkkk.',
+      '..klllllllllllk.',
+      '...klllllllllk..',
+      '....kkkkkkkkk...',
+      E, E, E, E, E] },
+
+    // ── 菇類 ──
+    'enoki': { rows: [E,
+      '..k.k.k.k.k.k...',
+      '.kwkwkwkwkwkwk..',
+      '..kwkwkwkwkwk...',
+      '..kwkwkwkwkwk...',
+      '..kwkwkwkwkwk...',
+      '...kwkwkwkwk....',
+      '...kwkwkwkwk....',
+      '...kwkwkwkwk....',
+      '....kwwwwwk.....',
+      '....kwwwwwk.....',
+      '....kTTTTTk.....',
+      '....kTtTtTk.....',
+      '.....kkkkk......',
+      E, E] },
+    'shiitake': { palette: { b: '#8a5a32', B: '#5a3418' }, rows: [E, E,
+      '.....kkkkkk.....',
+      '...kkbbbbbbkk...',
+      '..kbbBwBbbbbbk..',
+      '.kbbbbwbbbBwBbk.',
+      '.kbBwBbbbbbbwbk.',
+      'kbbbwbbbBwBbbbbk',
+      'kBBBBBBBBBBBBBBk',
+      '.kkkkkwwwwkkkkk.',
+      '.....kwwwwk.....',
+      '.....kwwwwk.....',
+      '.....kwwwwk.....',
+      '.....kTwwTk.....',
+      '......kkkk......',
+      E] },
+    'shimeji': { palette: { T: '#c9a27a', t: '#a57d55' }, rows: [E,
+      '..kkk.kkk.kkk...',
+      '.ktTtkTtTktTtk..',
+      '.kTTTkTTTkTTTk..',
+      '.kkkkkkkkkkkkk..',
+      '..kwk.kwk.kwk...',
+      '..kwk.kwk.kwk...',
+      '..kwk.kwk.kwk...',
+      '...kwkkwkkwk....',
+      '...kwwwwwwwk....',
+      '....kwwwwwk.....',
+      '....kTTTTTk.....',
+      '.....kkkkk......',
+      E, E, E] },
+    'wood-ear': { palette: { h: '#3a2418', B: '#6a4a38' }, rows: [E, E, E,
+      '....kkkkkk......',
+      '..kkBhhhhBkk....',
+      '.kBhhBBBhhhBk...',
+      '.kBhBkkkBhhhBk..',
+      'kBhhBk..kBhhhBk.',
+      'kBhhBk...kBhhBk.',
+      '.kBhhBkkkBhhhBk.',
+      '..kBhhhhhhhhBk..',
+      '...kkBBBBBBkk...',
+      '.....kkkkkk.....',
+      E, E, E] },
+
+    // ── 火鍋料 ──
+    'frozen-tofu': { shape: 'block', palette: { T: '#f5ecc4', y: '#e5d48f', B: '#c9b066' } },
+    'tofu': { shape: 'block', palette: { T: '#ffffff', y: '#ece6d4', B: '#ece6d4' } },
+    'tofu-skin': { palette: { Y: '#f2cf72', y: '#d9a84a' }, rows: [E, E, E, E,
+      '..kkkkkkkkkkk...',
+      '.kYyYYyYYyYYYk..',
+      'kYYYyYYYyYYyYYk.',
+      'kyyyyyyyyyyyyyk.',
+      'kYYyYYYyYYYyYYk.',
+      '.kYYYyYYYyYYYk..',
+      '..kkkkkkkkkkk...',
+      E, E, E, E, E] },
+    'duck-blood': { shape: 'block', palette: { T: '#a8423a', y: '#7a2620', B: '#5a1a16' } },
+    'meatball': { shape: 'ball', palette: { t: '#c9a98a', T: '#e8d5bf', b: '#9a7a5c' } },
+    'egg-dumpling': { shape: 'dumpling', palette: { y: '#f5c542', t: '#d99a20' } },
+    'fish-dumpling': { shape: 'dumpling', palette: { y: '#f7f4ea', t: '#d9d2bf' } },
+    'egg': { palette: { W: '#fbf6ec', w: '#e8dcc4' }, rows: [E, E,
+      '......kkkk......',
+      '.....kWWWWk.....',
+      '....kWWWWWwk....',
+      '...kWWWWWWWwk...',
+      '...kWWWWWWWwk...',
+      '..kWWWWWWWWWwk..',
+      '..kWWWWWWWWWwk..',
+      '..kWWWWWWWWwwk..',
+      '..kwWWWWWWwwwk..',
+      '...kwwWWwwwwk...',
+      '....kkwwwwkk....',
+      '......kkkk......',
+      E, E] },
+    'cheese': { shape: 'block', palette: { T: '#fde68a', y: '#f5c542', B: '#d9971f' } },
+
+    // ── 海鮮 ──
+    'shrimp': { palette: { o: '#f2784b', r: '#d9452f' }, rows: [E,
+      '......kkkkk.....',
+      '....kkoooook....',
+      '...kooKoorrrk...',
+      '..koooookkrrk...',
+      '..kooork..krk...',
+      '..korrrk...k....',
+      '..kooork........',
+      '..koroook.......',
+      '...kooorok......',
+      '....kkooook.kk..',
+      '......kkoookrok.',
+      '........kkkkkk..',
+      E, E, E] },
+    'clam': { palette: { T: '#e8d5bf', t: '#b89a7a', b: '#8a6e52' }, rows: [E, E, E,
+      '......kkkk......',
+      '....kkTtTtkk....',
+      '...kTtTtTtTtk...',
+      '..kTtTtTtTtTtk..',
+      '.kTtTtTtTtTtTtk.',
+      '.kTtTtTtTtTtTtk.',
+      '.kbbbbbbbbbbbbk.',
+      '..kkkkkkkkkkkk..',
+      '......kbbk......',
+      '.......kk.......',
+      E, E, E] },
+    'fish-slice': { palette: { w: '#f0e6dc', p: '#f2a0a0' }, rows: [E, E, E, E,
+      '...kkkkkkkk.....',
+      '..kWWwWWWwWkk...',
+      '.kWWwWWWwWWWWk..',
+      '.kWwWWWwWWWwWWk.',
+      '.kWWWwWWWwWWWpk.',
+      '..kWWWwWWWwWppk.',
+      '...kkppppppkk...',
+      '.....kkkkkk.....',
+      E, E, E, E] },
+
+    // ── 澱粉類 ──
+    'glass-noodle': { palette: { U: '#e6f0f7', l: '#c8d7e2' }, rows: [E,
+      '..kkkkkkkkkkk...',
+      '..kUlUlUlUlUk...',
+      '..klUlUlUlUlk...',
+      '..kUlUlUlUlUk...',
+      '..klUlUlUlUlk...',
+      '..kTTTTTTTTTk...',
+      '..kUlUlUlUlUk...',
+      '..klUlUlUlUlk...',
+      '..kUlUlUlUlUk...',
+      '..klUlUlUlUlk...',
+      '..kUlUlUlUlUk...',
+      '..kkkkkkkkkkk...',
+      E, E, E] },
+    'udon': { shape: 'bowl', palette: { F: '#fbf7ea', f: '#e8dfc6', r: '#3b6fb6' } },
+    'ramen': { shape: 'bowl', palette: { F: '#f5d77a', f: '#e0b84a', r: '#d94a3a' } },
+    'fries': { palette: { Y: '#f7d046' }, rows: [E,
+      '...k.k..k.k.....',
+      '..kYkYkkYkYk....',
+      '..kYkYkYkYkYk...',
+      '..kYYYYYYYYYk...',
+      '.kkkkkkkkkkkkk..',
+      '.krrrrrrrrrrrk..',
+      '.krrrWWWWWrrrk..',
+      '..krrWrrrWrrk...',
+      '..krrWWWWWrrk...',
+      '..krrrrrrrrrk...',
+      '...krrrrrrrk....',
+      '...kkkkkkkkk....',
+      E, E, E] },
+    'popcorn': { palette: { W: '#fffaf0', Y: '#f5d76e' }, rows: [E,
+      '....kk.kk.kk....',
+      '...kWWkWWkWWk...',
+      '..kWWWWYWWWWWk..',
+      '.kWWYWWWWWYWWWk.',
+      '.kkkkkkkkkkkkkk.',
+      '.kWrrWWrrWWrrWk.',
+      '..kWrrWWrrWWrk..',
+      '..kWrrWWrrWWrk..',
+      '..kWrrWWrrWWrk..',
+      '...kWrrWWrrWk...',
+      '...kWrrWWrrWk...',
+      '...kkkkkkkkkk...',
+      E, E, E] },
+
+    // ── 調味料 ──
+    'garlic': { palette: { W: '#fbf8f2', l: '#d8cfe0' }, rows: [E,
+      '.......kk.......',
+      '.......kWk......',
+      '......kWWk......',
+      '.....kWWWWk.....',
+      '....kWWlWWWk....',
+      '...kWWWlWWWWk...',
+      '..kWWlWWlWWWWk..',
+      '..kWWlWWWlWWWk..',
+      '..kWWlWWWlWWWk..',
+      '..kWWWlWWlWWWk..',
+      '...kWWlWWlWWk...',
+      '....kkWWWWkk....',
+      '......kkkk......',
+      '.....k.k.k......',
+      E] },
+    'scallion': { rows: [
+      '......k.k.......',
+      '.....kGkGk......',
+      '.....kGkGk......',
+      '....kGGkGGk.....',
+      '....kGdkGdk.....',
+      '....kGGkGGk.....',
+      '....kGGGGGk.....',
+      '....kgGGGgk.....',
+      '....kgggggk.....',
+      '....kwgggwk.....',
+      '....kWWwWWk.....',
+      '....kWWWWWk.....',
+      '....kWwWWWk.....',
+      '.....kWWWk......',
+      '....k.kkk.k.....',
+      '...k.......k....'] },
+    'chili': { rows: [E,
+      '..........kk....',
+      '.........kGk....',
+      '.......kkGk.....',
+      '......krrGk.....',
+      '.....krWrrk.....',
+      '....krWrrrk.....',
+      '....krrrrk......',
+      '...krrrrrk......',
+      '...krrrrk.......',
+      '..krrrrk........',
+      '..krrrk.........',
+      '.krrRk..........',
+      '.kRk............',
+      '..k.............',
+      E] },
+    'sesame-paste': { shape: 'jar', palette: { r: '#c0392b', c: '#b9895a', T: '#fff4d6', R: '#5a3418' } },
+    'chive-sauce': { shape: 'jar', palette: { r: '#2e7d32', c: '#5f8f3a', T: '#fff4d6', R: '#2e7d32' } },
+    'fermented-tofu': { shape: 'jar', palette: { r: '#d94a3a', c: '#d9785a', T: '#fff4d6', R: '#d94a3a' } },
+    'curry': { shape: 'block', palette: { T: '#c88a3a', y: '#9a5f22', B: '#9a5f22' } },
+
+    // ── 飲料 ──
+    'rice-wine': { shape: 'bottle', palette: { U: '#e8f2f2', r: '#d94a3a', R: '#d94a3a', W: '#ffffff' } },
+    'milk': { palette: { u: '#2f6fd6' }, rows: [E,
+      '.......kk.......',
+      '......kWWk......',
+      '.....kWWWWk.....',
+      '....kWWWWWWk....',
+      '....kkkkkkkk....',
+      '....kWWWWWuk....',
+      '....kuuuuuuk....',
+      '....kWWWWWuk....',
+      '....kWKWWWuk....',
+      '....kWWWKWuk....',
+      '....kWWWWWuk....',
+      '....kkkkkkkk....',
+      E, E, E] },
+    'beer': { shape: 'bottle', palette: { U: '#3f8f4a', r: '#f5f0e0', R: '#d9b23a', W: '#2e7d32' } },
+    'cola': { shape: 'bottle', palette: { U: '#3a1f14', r: '#d32f2f', R: '#d32f2f', W: '#ffffff' } },
+    'bubble-tea': { shape: 'cup', palette: { t: '#c49a6c', p: '#f29bb0' } },
+    'yakult': { palette: { W: '#fdf6e3', r: '#e53935' }, rows: [E, E, E,
+      '......kkkk......',
+      '.....krrrrk.....',
+      '.....kkkkkk.....',
+      '.....kWWWWk.....',
+      '....kWWWWWWk....',
+      '....kWrrrWWk....',
+      '.....kWWWWk.....',
+      '....kWWWWWWk....',
+      '....kWWWWWWk....',
+      '....kkkkkkkk....',
+      E, E, E] },
+    'black-coffee': { shape: 'cup', palette: { t: '#3a2414', K: '#3a2414', p: '#ffffff' } },
+
+    // ── 水果 ──
+    'pineapple': { palette: { Y: '#f5c542', o: '#c98a1a' }, rows: [
+      '.....k.kk.k.....',
+      '....kGkGGkGk....',
+      '.....kGdGGk.....',
+      '......kddk......',
+      '....kkkkkkkk....',
+      '...kYoYYoYYok...',
+      '..kYoYYoYYoYYk..',
+      '..koYYoYYoYYok..',
+      '..kYYoYYoYYoYk..',
+      '..kYoYYoYYoYYk..',
+      '..koYYoYYoYYok..',
+      '...kYYoYYoYYk...',
+      '....kkoYYokk....',
+      '......kkkk......',
+      E, E] },
+    'apple': { rows: [E,
+      '........kGGk....',
+      '.......kBkk.....',
+      '...kkrrkBkrrk...',
+      '..krrrrrrrrrrk..',
+      '.krWWrrrrrrrrrk.',
+      '.krWrrrrrrrrrrk.',
+      'krrrrrrrrrrrrrrk',
+      'krrrrrrrrrrrrrrk',
+      'krrrrrrrrrrrrRrk',
+      '.krrrrrrrrrrRrk.',
+      '.krrrrrrrrrRRrk.',
+      '..krrrrrrrRRrk..',
+      '...kkrrRRRrkk...',
+      '.....kkkkkk.....',
+      E] },
+    'strawberry': { palette: { r: '#e53950', Y: '#f7e07a' }, rows: [E,
+      '.....kkkkkk.....',
+      '....kGGdGGGk....',
+      '...kkGdGGdGkk...',
+      '..krrkkGGkkrrk..',
+      '.krrYrrrrrYrrrk.',
+      '.krWrrrYrrrrrrk.',
+      '.krrrrrrrrYrrrk.',
+      '..krYrrrrrrrrk..',
+      '..krrrrYrrrrrk..',
+      '...krrrrrrYrk...',
+      '....krYrrrrk....',
+      '.....krrrrk.....',
+      '......kkkk......',
+      E, E] },
+    'watermelon': { palette: { r: '#ef4f5f', w: '#f4f6dc' }, rows: [E, E, E, E,
+      'kkkkkkkkkkkkkkkk',
+      'krrrrKrrrrKrrrrk',
+      '.krrrrrrKrrrrrk.',
+      '.krrKrrrrrrrKrk.',
+      '..krrrrrKrrrrk..',
+      '...kwwwwwwwwk...',
+      '....kGGGGGGk....',
+      '.....kkkkkk.....',
+      E, E, E, E] },
+    'banana': { palette: { Y: '#f7d84a', y: '#d9b020' }, rows: [E,
+      '.............kk.',
+      '............kBk.',
+      '...........kYk..',
+      '..........kYYk..',
+      '.........kYYYk..',
+      '........kYYYyk..',
+      '......kkYYYyk...',
+      '...kkkYYYYyk....',
+      '.kkYYYYYYyyk....',
+      'kBYYYYYYyyk.....',
+      '.kkyyyyyykk.....',
+      '...kkkkkk.......',
+      E, E, E] },
+
+    // ── 甜點 ──
+    'chocolate': { palette: { h: '#6b3a22', B: '#3f2010', Y: '#f5c542' }, rows: [E, E, E,
+      '..kkkkkkkkkkkk..',
+      '..khhBhhhBhhhk..',
+      '..khhBhhhBhhhk..',
+      '..kBBBBBBBBBBk..',
+      '..khhBhhhBhhhk..',
+      '..khhBhhhBhhhk..',
+      '..kBBBBBBBBBBk..',
+      '..krrrrrrrrrrk..',
+      '..krYYYYYYYYrk..',
+      '..krrrrrrrrrrk..',
+      '..kkkkkkkkkkkk..',
+      E, E] },
+    'tapioca': { shape: 'ball', palette: { t: '#3a2a22', T: '#7a5a4a', b: '#1f1612' } },
+    'pudding': { palette: { Y: '#f6d06a', b: '#b0621e', B: '#7a3e12' }, rows: [E, E, E,
+      '.....kkkkkk.....',
+      '....kBBBBBBk....',
+      '....kbBbbBbk....',
+      '...kYYbYYbYYk...',
+      '...kWYYYYYYYk...',
+      '..kWYYYYYYYYYk..',
+      '..kYYYYYYYYYYk..',
+      '.kYYYYYYYYYYYYk.',
+      'kllllllllllllllk',
+      '.kkkkkkkkkkkkkk.',
+      E, E, E] },
+    'ice-cream': { palette: { P: '#fbc7d8', p: '#ef8fb0', T: '#e8b66a', t: '#c98a3a' }, rows: [E,
+      '......kkkk......',
+      '....kkPPPPkk....',
+      '...kPPWPPPPPk...',
+      '..kPPWPPPPPPPk..',
+      '..kPPPPPPPPpPk..',
+      '..kpPPPPPPppPk..',
+      '..kkkkkkkkkkkk..',
+      '...kTtTtTtTtk...',
+      '....ktTtTtTk....',
+      '....kTtTtTtk....',
+      '.....ktTtTk.....',
+      '......kTtk......',
+      '.......kk.......',
+      E, E] },
+    'marshmallow': { palette: { P: '#fbd3e0', p: '#efa9c2', l: '#e6e1ea' }, rows: [E, E, E, E,
+      '.kkkkkk..kkkkkk.',
+      'kWWWWWWkkPPPPPPk',
+      'kWWWWWWkkPPPPPPk',
+      'kllllllkkppppppk',
+      'kWWWWWWkkPPPPPPk',
+      'kWWWWWWkkPPPPPPk',
+      'kllllllkkppppppk',
+      '.kkkkkk..kkkkkk.',
+      E, E, E, E] },
+    'oreo': { palette: { S: '#3a3a3a' }, rows: [E, E, E,
+      '....kkkkkkkk....',
+      '..kkKSKKSKKSkk..',
+      '.kKKSKKKSKKKSKk.',
+      '.kKSKKSKKKSKKKk.',
+      '.kWWWWWWWWWWWWk.',
+      '.kWWWWWWWWWWWWk.',
+      '.kKKSKKKSKKSKKk.',
+      '..kKKKSKKKKSkk..',
+      '....kkkkkkkk....',
+      E, E, E, E] },
+    'donut': { palette: { p: '#f48fb1', t: '#d9a066', T: '#efc48a' }, rows: [E, E,
+      '.....kkkkkk.....',
+      '...kkppppppkk...',
+      '..kpYpppuppppk..',
+      '.kppppGppppYppk.',
+      '.kpuppkkkkppGpk.',
+      '.kppppk..kpppuk.',
+      '.kpYppk..kppppk.',
+      '.kttttkkkktttTk.',
+      '.kTttttttttttTk.',
+      '..kTttttttttTk..',
+      '...kkttttttkk...',
+      '.....kkkkkk.....',
+      E, E] },
+    'pineapple-cake': { palette: { T: '#e8a948', y: '#f5cf7a', r: '#c0392b' }, rows: [E, E, E, E,
+      '..kkkkkkkkkkkk..',
+      '.kTTTTTTTTTTTTk.',
+      '.kTyyyyyyyyyyTk.',
+      '.kTyyyyrryyyyTk.',
+      '.kTyyyrrrryyyTk.',
+      '.kTyyyyrryyyyTk.',
+      '.kTyyyyyyyyyyTk.',
+      '.kTTTTTTTTTTTTk.',
+      '..kkkkkkkkkkkk..',
+      E, E, E] },
+    'egg-tart': { palette: { Y: '#f7d046', o: '#b8621a', T: '#efc48a', t: '#c98a3a' }, rows: [E, E, E, E,
+      '...kkkkkkkkkk...',
+      '..kTtTtTtTtTtk..',
+      '.kTYYYYoYYYYYTk.',
+      '.kTYYoYYYYoYYTk.',
+      '.kTYYYYYYYYYYTk.',
+      '.kTtTtTtTtTtTtk.',
+      '..ktTtTtTtTtTk..',
+      '...kkkkkkkkkk...',
+      E, E, E, E] },
+    'waffle': { palette: { T: '#efc070', b: '#b8792a', Y: '#fff1a8' }, rows: [E,
+      '..kkkkkkkkkkkk..',
+      '..kTTbTTbTTbTk..',
+      '..kTTbTTbTTbTk..',
+      '..kbbbbbbbbbbk..',
+      '..kTTbYYYYTbTk..',
+      '..kTTbYYYYTbTk..',
+      '..kbbbbbbbbbbk..',
+      '..kTTbTTbTTbTk..',
+      '..kTTbTTbTTbTk..',
+      '..kbbbbbbbbbbk..',
+      '..kTTbTTbTTbTk..',
+      '..kkkkkkkkkkkk..',
+      E, E, E] },
+
+    // ── 奇怪的東西 ──
+    'leather-shoe': { palette: { b: '#4a2a18', B: '#1b1b1f', W: '#9a6a42' }, rows: [E, E, E, E,
+      '..kkkkk.........',
+      '.kbbbbbk........',
+      '.kbWbbbkkkk.....',
+      '.kbbbbbbbbbkk...',
+      '.kbbbbbbbbbbbkk.',
+      '.kbbbbbbbbbbWbbk',
+      '.kBBBBBBBBBBBBBk',
+      '.kkkkkkkkkkkkkkk',
+      E, E, E, E] },
+    'slipper': { palette: { W: '#f4f6fb', u: '#2f6fd6' }, rows: [E,
+      '.....kkkkk......',
+      '....kWWWWWk.....',
+      '...kWuuuuuWk....',
+      '...kuuuuuuuk....',
+      '...kWuWWWuWk....',
+      '...kWWuuuWWk....',
+      '...kWWWWWWWk....',
+      '...kWWWWWWWk....',
+      '...kWWWWWWWk....',
+      '....kWWWWWk.....',
+      '....kWWWWWk.....',
+      '....kWWWWWk.....',
+      '.....kWWWk......',
+      '......kkk.......',
+      E] },
+    'sock': { palette: { l: '#eceff3', S: '#9aa0a6' }, rows: [E,
+      '.....kkkkkk.....',
+      '.....kWWWWk.....',
+      '.....krrrrk.....',
+      '.....kWWWWk.....',
+      '.....kllllk.....',
+      '.....kllllk.....',
+      '.....kllllk.....',
+      '.....kllllk.....',
+      '.....klllllkk...',
+      '.....kllllllllk.',
+      '.....klllllllllk',
+      '.....kllllllllSk',
+      '......kkkkkkkkk.',
+      E, E] },
+    'keyboard': { palette: { S: '#4a4f57', W: '#d7dbe0' }, rows: [E, E, E, E,
+      'kkkkkkkkkkkkkkkk',
+      'kSWSWSWSWSWSWSWk',
+      'kSSSSSSSSSSSSSSk',
+      'kSSWSWSWSWSWSWSk',
+      'kSSSSSSSSSSSSSSk',
+      'kSWSWWWWWWWWSWSk',
+      'kSSSSSSSSSSSSSSk',
+      'kkkkkkkkkkkkkkkk',
+      E, E, E, E] },
+    'mouse': { palette: { l: '#e4e7eb' }, rows: [
+      '.......kk.......',
+      '........k.......',
+      '.......k........',
+      '.....kkkkkk.....',
+      '....klllklllk...',
+      '....klllklllk...',
+      '....kkkkkkkkk...',
+      '....klllllllk...',
+      '....kWllllllk...',
+      '....klllllllk...',
+      '....klllllllk...',
+      '.....klllllk....',
+      '......kkkkk.....',
+      E, E, E] },
+    'phone': { palette: { u: '#4fa3f7', U: '#bfe0ff' }, rows: [E,
+      '....kkkkkkkk....',
+      '....kKKKKKKk....',
+      '....kKuuuuKk....',
+      '....kKuUuuKk....',
+      '....kKuuuuKk....',
+      '....kKuuUuKk....',
+      '....kKuuuuKk....',
+      '....kKuuuuKk....',
+      '....kKuuuuKk....',
+      '....kKKKKKKk....',
+      '....kKKllKKk....',
+      '....kKKKKKKk....',
+      '....kkkkkkkk....',
+      E, E] },
+    'remote': { palette: { S: '#3a3d42', l: '#9aa0a6' }, rows: [E,
+      '......kkkk......',
+      '.....kSSSSk.....',
+      '.....kSrSSk.....',
+      '.....kSSSSk.....',
+      '.....klSlSk.....',
+      '.....kSSSSk.....',
+      '.....klSlSk.....',
+      '.....kSSSSk.....',
+      '.....klSlSk.....',
+      '.....kSSSSk.....',
+      '.....kSuuSk.....',
+      '.....kSSSSk.....',
+      '......kkkk......',
+      E, E] },
+    'gamepad': { palette: { S: '#5f6368', l: '#cfd3d8' }, rows: [E, E, E, E,
+      '...kkkk..kkkk...',
+      '..kSSSSkkSSSSk..',
+      '.kSSlSSSSSSrSSk.',
+      '.kSlllSSSSGSuSk.',
+      '.kSSlSSSSSSYSSk.',
+      'kSSSSSkkkkSSSSSk',
+      'kSSSSk....kSSSSk',
+      '.kkkk......kkkk.',
+      E, E, E, E] },
+    'lego': { palette: { r: '#e53935', R: '#a3201c' }, rows: [E, E, E,
+      '..kkk.kkk.kkk...',
+      '..krk.krk.krk...',
+      '.kkkkkkkkkkkkk..',
+      '.kWrrrrrrrrrrk..',
+      '.krrrrrrrrrrRk..',
+      '.krrrrrrrrrrRk..',
+      '.krrrrrrrrrrRk..',
+      '.kRRRRRRRRRRRk..',
+      '.kkkkkkkkkkkkk..',
+      E, E, E, E] },
+    'toilet-brush': { palette: { U: '#4fb3e0', W: '#f4f6fb' }, rows: [
+      '......kkk.......',
+      '......kWk.......',
+      '......kWk.......',
+      '......kWk.......',
+      '......kWk.......',
+      '......kWk.......',
+      '......kWk.......',
+      '......kWk.......',
+      '.....kkWkk......',
+      '...kkUkUkUkk....',
+      '..kUkUkUkUkUk...',
+      '..kUUUUUUUUUk...',
+      '..kUkUkUkUkUk...',
+      '...kkUkUkUkk....',
+      '.....kkkkk......',
+      E] },
+    'key': { palette: { Y: '#e0b23a' }, rows: [E, E, E,
+      '..kkkk..........',
+      '.kYYYYk.........',
+      'kYYkkYYk........',
+      'kYk..kYkkkkkkkk.',
+      'kYk..kYYYYYYYYYk',
+      'kYYkkYYkkkkYkYkk',
+      '.kYYYYk....k.k..',
+      '..kkkk..........',
+      E, E, E, E, E] },
+    'tire': { palette: { K: '#2a2a2e', S: '#4a4a50', l: '#b8bcc2', s: '#8a8e94' }, rows: [E,
+      '.....kkkkkk.....',
+      '...kkKKKKKKkk...',
+      '..kKKSKKSKKSKk..',
+      '.kKKKKkkkkKKKSk.',
+      '.kSKKkllllkKKKk.',
+      'kKKKkllssllkKKSk',
+      'kKSKklsSSslkKKKk',
+      'kKKKklsSSslkSKKk',
+      'kSKKkllssllkKKKk',
+      '.kKKKkllllkKKSk.',
+      '.kKSKKkkkkKKKKk.',
+      '..kKKSKKSKKSKk..',
+      '...kkKKKKKKkk...',
+      '.....kkkkkk.....',
+      E] },
+    'fan': { palette: { U: '#7ec8e3', l: '#e4e7eb' }, rows: [
+      '.....kkkkkk.....',
+      '...kkllllllkk...',
+      '..klUUllllUUlk..',
+      '.klUUUllllUUUlk.',
+      '.kllUUlkklUUllk.',
+      '.kllllkrrkllllk.',
+      '.kllUUlkklUUllk.',
+      '.klUUUllllUUUlk.',
+      '..klUUllllUUlk..',
+      '...kkllllllkk...',
+      '.....kkkkkk.....',
+      '.......kk.......',
+      '.......kk.......',
+      '....kkkkkkkk....',
+      '...kllllllllk...',
+      '...kkkkkkkkkk...'] },
+    'rubber-duck': { palette: { Y: '#f7d43a', y: '#e0a820', o: '#f08a24' }, rows: [E,
+      '......kkkk......',
+      '.....kYYYYk.....',
+      '.....kYKYYk.....',
+      '...kookYYYk.....',
+      '...kkokYYYk.....',
+      '......kYYYkkk...',
+      '..kkkkYYYYYYYk..',
+      '.kYYYYYYYYYYYYk.',
+      '.kYYYyYYYYYYYYk.',
+      '.kYYYYyyyyYYYk..',
+      '..kYYYYYYYYYk...',
+      '...kkkkkkkkk....',
+      E, E, E] },
+    'easycard': { palette: { U: '#7fb7e8', u: '#2f6fd6', Y: '#e0b23a' }, rows: [E, E, E, E,
+      'kkkkkkkkkkkkkkkk',
+      'kUUUUUUUUUUUUUUk',
+      'kUYYUUUUUUUUUUUk',
+      'kUYYUUUUWWWUUUUk',
+      'kUUUUUUWWuuWWUUk',
+      'kUUUUUWWuuuuuWUk',
+      'kuuuuuuuuuuuuuuk',
+      'kkkkkkkkkkkkkkkk',
+      E, E, E, E] },
+    'receipt': { palette: { W: '#fbfbf7', l: '#b8bcc2' }, rows: [
+      '....kkkkkkkk....',
+      '....kWWWWWWk....',
+      '....kWKKKKWk....',
+      '....kWWWWWWk....',
+      '....kWllllWk....',
+      '....kWlllWWk....',
+      '....kWllllWk....',
+      '....kWWWWWWk....',
+      '....kWKlKKWk....',
+      '....kWKKlKWk....',
+      '....kWWWWWWk....',
+      '....kWWWrrWk....',
+      '....kWWWWWWk....',
+      '....kWkWkWkk....',
+      '....k.k.k.k.....',
+      E] },
+
+    // ── 角色（不是食材）──
+    'boss': { palette: { T: '#f0c79a', B: '#3b2a1a', u: '#2f6fd6' }, rows: [E,
+      '.....kkkkkk.....',
+      '....kTTTTTTk....',
+      '...krWrWrWrrk...',
+      '...kTTTTTTTTk...',
+      '..kTTKTTTTKTTk..',
+      '..kTTTTTTTTTTk..',
+      '..kTTBBBBBBTTk..',
+      '..kTTTTkkTTTTk..',
+      '...kTTTTTTTTk...',
+      '....kkTTTTkk....',
+      '..kkWWkkkkWWkk..',
+      '.kWWWWWWWWWWWWk.',
+      '.kWWWWuWWuWWWWk.',
+      '.kWWWWWWWWWWWWk.',
+      '.kkkkkkkkkkkkkk.'] },
+    'judge': { palette: { T: '#f0c79a', r: '#d94a3a' }, rows: [
+      '....kkk.kkk.....',
+      '...kWWWkWWWk....',
+      '...kWWWWWWWk....',
+      '....kWWWWWk.....',
+      '....kkkkkkk.....',
+      '...kTTTTTTTk....',
+      '...kKWKTKWKk....',
+      '...kTTTTTTTk....',
+      '...kTTTTTTTk....',
+      '...kTTkkkTTk....',
+      '....kTTTTTk.....',
+      '..kkkWWkWWkkk...',
+      '.kWWWWWkWWWWWk..',
+      '.kWWWWWrWWWWWk..',
+      '.kWWWWWWWWWWWk..',
+      '.kkkkkkkkkkkkk..'] },
+  };
+
+  function resolve(id) {
+    const def = defs[id];
+    if (!def) return null;
+    const rows = def.rows || shapes[def.shape];
+    const palette = Object.assign({}, basePalette, def.palette || {});
+    return { rows: rows, palette: palette };
+  }
+
+  // 回傳錯誤訊息陣列；空陣列代表全部正確
+  function validate() {
+    const errs = [];
+    Object.keys(defs).forEach(function (id) {
+      const r = resolve(id);
+      if (!r.rows) { errs.push(id + '：找不到外型 ' + defs[id].shape); return; }
+      if (r.rows.length !== 16) errs.push(id + '：有 ' + r.rows.length + ' 列（應為 16）');
+      r.rows.forEach(function (row, i) {
+        if (row.length !== 16) errs.push(id + ' 第 ' + i + ' 列長度 ' + row.length);
+        for (let x = 0; x < row.length; x++) {
+          if (!(row[x] in r.palette)) errs.push(id + ' 第 ' + i + ' 列有未定義顏色「' + row[x] + '」');
+        }
+      });
+    });
+    return errs;
+  }
+
+  H.Sprites = { basePalette: basePalette, shapes: shapes, defs: defs, resolve: resolve, validate: validate, SIZE: 16 };
+})(window.HotPot = window.HotPot || {});
+
+</script>
+  <script>
+/* 組合規則、災難事件與評語候選。純資料，不碰 DOM。 */
+(function (H) {
+  'use strict';
+
+  const SEAFOOD = ['shrimp', 'clam', 'fish-slice'];
+  const all = function (s, ids) { return ids.every(function (id) { return s.has(id); }); };
+  const any = function (s, ids) { return ids.some(function (id) { return s.has(id); }); };
+
+  // 評語候選：字串，或 { t, when(ctx) }。when 不成立的候選不會被選到，
+  // 用來保證「提到具體食材時，鍋裡一定真的有」。
+  // 可用佔位字：{weirdest} 最奇怪的食材、{best} 最佳搭配、{conflict} 第一組衝突。
+  const hasAll = function (ids) { return function (c) { return all(c.set, ids); }; };
+  const lacks = function (id) { return function (c) { return !c.set.has(id); }; };
+
+  H.Rules = {
+    seasoningIds: ['garlic', 'scallion', 'chili', 'rice-wine', 'sesame-paste', 'chive-sauce', 'fermented-tofu'],
+
+    conflicts: [
+      { id: 'milk-curdle', name: '鮮奶＋酸白菜', note: '酸遇到奶，直接凝結', test: function (s) { return all(s, ['milk', 'sour-cabbage']); } },
+      { id: 'choco-sea', name: '巧克力＋海鮮', note: '大海也不同意', test: function (s) { return s.has('chocolate') && any(s, SEAFOOD); } },
+      { id: 'icecream-melt', name: '冰淇淋＋其他食材', note: '冰淇淋一下鍋就融化', test: function (s) { return s.has('ice-cream') && s.size > 1; } },
+      { id: 'curry-kimchi', name: '咖哩塊＋泡菜', note: '兩個主角互搶', test: function (s) { return all(s, ['curry', 'kimchi']); } },
+      { id: 'cola-wine', name: '可樂＋米酒', note: '冒出奇怪的氣泡', test: function (s) { return all(s, ['cola', 'rice-wine']); } },
+    ],
+
+    goodPairs: [
+      { id: 'classic', name: '酸白菜＋五花肉', ids: ['sour-cabbage', 'pork-belly'] },
+      { id: 'sponge', name: '凍豆腐＋酸白菜', ids: ['frozen-tofu', 'sour-cabbage'] },
+      { id: 'garlic-chili', name: '蒜頭＋辣椒', ids: ['garlic', 'chili'] },
+      { id: 'clam-wine', name: '蛤蜊＋米酒', ids: ['clam', 'rice-wine'] },
+      { id: 'dip-trio', name: '麻醬＋韭菜花醬＋豆腐乳', ids: ['sesame-paste', 'chive-sauce', 'fermented-tofu'] },
+      { id: 'dongbei', name: '血腸＋酸白菜', ids: ['blood-sausage', 'sour-cabbage'] },
+    ],
+
+    specials: [
+      { id: 'korean', name: '韓式融合鍋', ids: ['cheese', 'kimchi', 'pork-belly'] },
+      { id: 'sweet-sour', name: '酸甜豬肉的遠房親戚', ids: ['pineapple', 'pork-belly'] },
+      { id: 'milk-tea', name: '鍋底奶茶', ids: ['tapioca', 'milk'] },
+      { id: 'midnight', name: '深夜食堂', ids: ['beer', 'fried-chicken'] },
+      { id: 'esports', name: '電競套餐', ids: ['keyboard', 'mouse'] },
+      { id: 'shoe-rack', name: '鞋櫃大掃除', ids: ['leather-shoe', 'slipper', 'sock'] },
+      { id: 'leaving-home', name: '出門三寶', ids: ['phone', 'easycard', 'key'] },
+    ],
+
+    // 依表格順序觸發；ids 為空的是「其他荒謬食材」的保底事件。
+    events: [
+      { id: 'leather', name: '工業風認證', fx: 'leather', ids: ['leather-shoe', 'slipper', 'sock'],
+        lines: ['鍋裡飄出一股皮革香，工業風格認證通過。', '評審在湯裡撈到鞋帶，表示這鍋很有「腳」感。'] },
+      { id: 'bluescreen', name: '藍屏事件', fx: 'bluescreen', ids: ['keyboard'],
+        lines: ['湯突然變成藍色，評審按了 Ctrl+Z 但沒有用。', '這鍋有點科技感，可惜當機了。'] },
+      { id: 'judge-flee', name: '評審離席', fx: 'judge-flee', ids: ['toilet-brush'],
+        lines: ['評審已經開始懷疑人生，並且從後門離開了。', '馬桶刷一入鍋，評審直接奪門而出。'] },
+      { id: 'vibrate', name: '來電震動', fx: 'vibrate', ids: ['phone'],
+        lines: ['鍋子裡傳來來電震動，評審不敢接。', '手機在湯裡響個不停，是媽媽打來問你在煮什麼。'] },
+      { id: 'pop', name: '爆胎', fx: 'pop', ids: ['tire'],
+        lines: ['一聲巨響，輪胎爆了，蒸氣變成黑色。', '輪胎在鍋中爆胎，這鍋正式進入維修廠。'] },
+      { id: 'blow', name: '蒸氣被吹散', fx: 'blow', ids: ['fan'],
+        lines: ['電風扇把蒸氣吹得一乾二淨，連香味也一起吹走了。', '評審的頭髮被吹亂了，心情也是。'] },
+      { id: 'duck', name: '鴨鴨游泳', fx: 'duck', ids: ['rubber-duck'],
+        lines: ['一隻橡皮鴨在湯上悠閒漂浮，看起來比評審還放鬆。', '橡皮鴨：呱。評審：……'] },
+      { id: 'alarm', name: '不明物體警報', fx: 'alarm', ids: [],
+        lines: ['不明物體警報響起，請所有人遠離鍋子。', '鍋中偵測到非食物物體，評審啟動緊急避難程序。'] },
+    ],
+
+    // 火候事件：排在一般災難事件之後
+    cookEvents: {
+      raw: { id: 'raw', name: '評審肚子痛', fx: 'raw', ids: [], cook: true,
+        lines: ['評審咬了一口{raw}，發現中間還是生的，默默衝向廁所。', '{raw}還沒熟就上桌，評審的胃發出了抗議。'] },
+      burnt: { id: 'burnt', name: '鍋底燒焦', fx: 'burnt', ids: [], cook: true,
+        lines: ['湯燒乾了，鍋底焦得像木炭，整條夜市都聞到焦味。', '評審從鍋底刮出一層黑炭，問你是不是在烤肉。'] },
+    },
+
+    comments: {
+      // 依等級（與 Scoring.GRADES 同順序）
+      grade: [
+        ['評審吃完默默起立鼓掌，這鍋可以直接開分店。', '酸香、肉香、湯頭三位一體，米其林評審已經在打電話了。', '這不是酸菜白肉鍋，這是酸菜白肉鍋的教科書。'],
+        ['恭喜！你做出了一鍋非常正統的酸菜白肉鍋，評審願意再吃一碗。', '一口下去彷彿聽到東北的風雪聲，暖到心裡。', '老闆娘看了點點頭：「這鍋有家的味道。」'],
+        ['傳統與創意握手言和，評審表示可以接受，甚至有點期待。', '這鍋不按牌理出牌，但意外地好吃。', '評審夾了第二口，這是好現象。'],
+        ['可以吃，評審也吃了，但評審的表情很複雜。', '這鍋走在美食與災難的鋼索上，目前還沒掉下去。', '味道說不上來，評審說不上來的原因可能是不敢說。'],
+        ['這鍋需要勇氣，評審正在做心理建設。', '評審拿起湯匙又放下，重複了三次。', '隔壁攤老闆探頭看了一眼，默默把自家門簾拉下來。'],
+        ['廚師請重新考慮人生，也請重新考慮這鍋湯。', '評審把湯匙換成了夾子，還戴上了手套。', '這鍋成功打破傳統料理的限制，也成功讓傳統料理界失去信心。'],
+        ['評審拒絕靠近，並要求跟這鍋保持三公尺距離。', '這已經不是料理，是一件裝置藝術。', '衛生局表示：這鍋我們不想管，也不敢管。'],
+      ],
+      high: {
+        authentic: [
+          { t: '酸白菜與五花肉的組合相當完美，正統味道到位。', when: hasAll(['sour-cabbage', 'pork-belly']) },
+          '湯底的酸香非常到位，看得出你懂酸菜白肉鍋。',
+          '該有的都有，傳統派評審非常欣慰。',
+        ],
+        harmony: [
+          '食材之間相處融洽，沒有一樣在吵架。',
+          '每一口味道都很協調，像一支默契很好的樂團。',
+          { t: '「{best}」這組搭配特別加分。', when: function (c) { return !!c.best; } },
+        ],
+        creativity: [
+          '你的創意讓評審眼睛一亮。',
+          '這種搭配評審從沒想過，也不確定想不想再想一次。',
+          { t: '創意滿點，尤其是「{best}」，令人印象深刻。', when: function (c) { return !!c.best; } },
+        ],
+        survival: [
+          '鍋子狀態良好，沒有出現任何不明物體。',
+          '整鍋都是食物，這在本攤已經算是一種美德。',
+        ],
+        completion: [
+          '份量和調味都很完整，是一鍋有頭有尾的料理。',
+          '主食、配料、調味一樣不缺，完成度很高。',
+        ],
+      },
+      low: {
+        authentic: [
+          { t: '不過，酸菜白肉鍋最重要的酸白菜跑去哪了？', when: lacks('sour-cabbage') },
+          { t: '不過說好的白肉呢？五花肉請假了嗎？', when: function (c) { return !c.set.has('pork-belly') && !c.set.has('pork-slice'); } },
+          '說是酸菜白肉鍋，但評審喝了三口都沒喝到酸菜白肉鍋的味道。',
+          '正統派評審已經默默離席。',
+        ],
+        harmony: [
+          '但食材之間正在吵架，湯裡充滿了火藥味。',
+          '味道互相打架，評審的舌頭不知道該站哪一邊。',
+          { t: '可惜「{conflict}」這組讓整鍋失去平衡。', when: function (c) { return !!c.conflict; } },
+        ],
+        creativity: [
+          '只是有點太保守了，評審希望你下次大膽一點。',
+          '創意方面中規中矩，像一份標準答案。',
+        ],
+        survival: [
+          { t: '但你為什麼放了{weirdest}進去？評審認為這是一道具有強烈工業風格的料理。', when: function (c) { return !!c.weirdest && c.weirdest.tier === 'D'; } },
+          '鍋子已經不太像鍋子，比較像資源回收站。',
+          '鍋子的存活度令人擔憂，建議先投保。',
+        ],
+        completion: [
+          { t: '只是份量少了點，評審還沒開始吃就吃完了。', when: function (c) { return c.portions < 5; } },
+          { t: '可惜缺了調味，湯頭有點寂寞。', when: function (c) { return !c.hasSeasoning; } },
+          '整體還不太完整，像一首只寫了一半的歌。',
+        ],
+      },
+      cooking: {
+        half: ['{half}還半生不熟，評審嚼得很辛苦。', '{half}再煮一下會更好，評審咬到一半停了下來。'],
+        over: ['{over}煮太久，已經軟爛到認不出來了。', '{over}在鍋裡待太久，口感跟湯融為一體了。'],
+        perfect: ['每樣食材的火候都剛剛好，看得出你有在顧鍋。', '火候控制得很漂亮，肉嫩菜脆。'],
+      },
+      empty: '鍋裡什麼都沒有，評審喝了一碗白開水。',
+    },
+  };
+})(window.HotPot = window.HotPot || {});
+
+</script>
+  <script>
+/* 火候：每份食材的熟度、湯量、鍋底燒焦。純資料與純函式，不碰 DOM，時間由呼叫端傳入。 */
+(function (H) {
+  'use strict';
+
+  // heat：煮熟速度倍率；evap：每秒蒸發的湯量（%）；burn：湯燒乾後每秒增加的燒焦程度
+  const FIRE = [
+    { id: 'off', name: '關火', heat: 0, evap: 0, burn: 0 },
+    { id: 'low', name: '小火', heat: 0.5, evap: 0.4, burn: 4 },
+    { id: 'mid', name: '中火', heat: 1, evap: 0.9, burn: 8 },
+    { id: 'high', name: '大火', heat: 1.8, evap: 2, burn: 15 },
+  ];
+  const DEFAULT_FIRE = 2;
+  const SOUP_REFILL = 40;
+  const LOW_SOUP = 25;
+
+  // 中火下幾秒會熟（done）、幾秒會煮過頭（over，null 表示越煮越入味）。
+  // 沒列出的食材（調味料、飲料、甜點、水果、奇怪的東西）不計熟度。
+  const PROFILE = {
+    'pork-belly': [8, 70], 'pork-slice': [3, 40], 'blood-sausage': [6, 70], 'bacon': [4, 50], 'sausage': [5, 60],
+    'chicken-cutlet': [3, 30], 'fried-chicken': [3, 30],
+    'sour-cabbage': [5, null], 'napa': [6, 60], 'cabbage': [5, 50], 'crown-daisy': [2, 20], 'corn': [10, null],
+    'tomato': [5, 60], 'taro': [12, 70], 'sweet-potato': [12, 70], 'kimchi': [2, null],
+    'enoki': [3, 35], 'shiitake': [5, 70], 'shimeji': [4, 50], 'wood-ear': [4, null],
+    'frozen-tofu': [5, null], 'tofu': [4, null], 'tofu-skin': [2, 40], 'duck-blood': [5, 70], 'meatball': [7, null],
+    'egg-dumpling': [6, 60], 'fish-dumpling': [7, 60], 'egg': [3, 40], 'cheese': [1, 20],
+    'shrimp': [4, 30], 'clam': [5, 35], 'fish-slice': [2, 25],
+    'glass-noodle': [3, 25], 'udon': [5, 40], 'ramen': [4, 25], 'fries': [1, 15],
+  };
+
+  const STAGES = {
+    raw: { name: '生', short: '生' },
+    half: { name: '半熟', short: '半熟' },
+    done: { name: '剛好', short: '剛好' },
+    over: { name: '煮過頭', short: '過頭' },
+  };
+
+  function profile(id) {
+    const p = PROFILE[id];
+    return p ? { done: p[0], over: p[1] } : null;
+  }
+
+  // heat 是「中火秒數」的累積量
+  function stage(id, heat) {
+    const p = profile(id);
+    if (!p) return null;
+    if (heat < p.done * 0.5) return 'raw';
+    if (heat < p.done) return 'half';
+    if (p.over !== null && heat >= p.over) return 'over';
+    return 'done';
+  }
+
+  function create() {
+    return { pieces: [], level: 100, burn: 0, fire: 0, elapsed: 0, lit: false };
+  }
+
+  // 第一份食材下鍋時自動開中火
+  function add(pot, id) {
+    pot.pieces.push({ id: id, heat: 0 });
+    if (!pot.lit) { pot.lit = true; pot.fire = DEFAULT_FIRE; }
+  }
+
+  function removeAt(pot, i) {
+    pot.pieces.splice(i, 1);
+  }
+
+  function addSoup(pot) {
+    const before = pot.level;
+    pot.level = Math.min(100, pot.level + SOUP_REFILL);
+    return pot.level - before;
+  }
+
+  function setFire(pot, f) {
+    pot.fire = Math.max(0, Math.min(FIRE.length - 1, f));
+    pot.lit = true;
+  }
+
+  // 經過 dt 秒；回傳這段時間內發生的變化，給畫面顯示提示
+  function tick(pot, dt) {
+    const f = FIRE[pot.fire];
+    const changes = [];
+    if (!f.heat || dt <= 0) return changes;
+    pot.elapsed += dt;
+    pot.pieces.forEach(function (p, i) {
+      const before = stage(p.id, p.heat);
+      p.heat += dt * f.heat;
+      const after = stage(p.id, p.heat);
+      if (after !== before) changes.push({ type: 'stage', index: i, id: p.id, from: before, to: after });
+    });
+    const wasLow = pot.level < LOW_SOUP;
+    const wasDry = pot.level <= 0;
+    // 只有湯燒乾之後的那段時間才算燒焦
+    const dryFor = wasDry ? dt : Math.max(0, dt - pot.level / f.evap);
+    pot.level = Math.max(0, pot.level - f.evap * dt);
+    if (!wasLow && pot.level < LOW_SOUP) changes.push({ type: 'low' });
+    if (pot.level <= 0) {
+      if (!wasDry) changes.push({ type: 'dry' });
+      pot.burn = Math.min(100, pot.burn + f.burn * dryFor);
+    }
+    return changes;
+  }
+
+  // 給評分用的快照：每份食材的熟度與燒焦程度
+  function snapshot(pot) {
+    return {
+      pieces: pot.pieces.map(function (p) { return { id: p.id, stage: stage(p.id, p.heat) }; }),
+      burn: Math.round(pot.burn),
+      level: Math.round(pot.level),
+    };
+  }
+
+  // 火候扣分。沒熟的肉和海鮮扣最重；上限 30 分
+  function evaluate(snap) {
+    const out = { penalty: 0, graded: 0, raw: [], half: [], over: [], rawProtein: [], burn: 0 };
+    if (!snap) return out;
+    let p = 0;
+    (snap.pieces || []).forEach(function (pc) {
+      const it = H.byId[pc.id];
+      if (!it || !pc.stage) return;
+      out.graded++;
+      if (pc.stage === 'raw') {
+        out.raw.push(it);
+        if (it.protein) { out.rawProtein.push(it); p += 4; } else p += 2;
+      } else if (pc.stage === 'half') {
+        out.half.push(it);
+        p += it.protein ? 2 : 1;
+      } else if (pc.stage === 'over') {
+        out.over.push(it);
+        p += 1.5;
+      }
+    });
+    // 依資料表順序排，評語挑「哪一樣沒熟」時才不會受加入順序影響
+    const byOrder = function (x, y) { return x.order - y.order; };
+    ['raw', 'half', 'over', 'rawProtein'].forEach(function (k) { out[k].sort(byOrder); });
+    out.burn = Math.max(0, Math.min(100, snap.burn || 0));
+    p += Math.round(out.burn * 0.15);
+    out.penalty = Math.min(30, p);
+    return out;
+  }
+
+  H.Cooking = {
+    FIRE: FIRE, DEFAULT_FIRE: DEFAULT_FIRE, STAGES: STAGES, LOW_SOUP: LOW_SOUP, SOUP_REFILL: SOUP_REFILL,
+    profile: profile, stage: stage, create: create, add: add, removeAt: removeAt, addSoup: addSoup,
+    setFire: setFire, tick: tick, snapshot: snapshot, evaluate: evaluate,
+  };
+})(window.HotPot = window.HotPot || {});
+
+</script>
+  <script>
+/* 評分：純函式，不碰 DOM，不用亂數。輸入 { 食材id: 份數 } 與火候快照（可省略），同樣輸入永遠得到同一結果。 */
+(function (H) {
+  'use strict';
+
+  const MAX = { authentic: 30, harmony: 25, creativity: 20, survival: 15, completion: 10 };
+  const ITEM_KEYS = ['authentic', 'harmony', 'creativity', 'survival', 'completion'];
+  const ITEM_NAMES = { authentic: '正統程度', harmony: '食材搭配', creativity: '創意程度', survival: '鍋子存活度', completion: '整體完成度' };
+  const GRADES = [
+    { min: 90, name: '米其林級酸菜白肉鍋' },
+    { min: 80, name: '正宗東北風味' },
+    { min: 70, name: '不錯的創意料理' },
+    { min: 60, name: '可以吃，但有點奇怪' },
+    { min: 40, name: '這鍋需要勇氣' },
+    { min: 20, name: '廚師請重新考慮人生' },
+    { min: 0, name: '評審拒絕靠近' },
+  ];
+
+  const clamp = function (v, lo, hi) { return Math.min(hi, Math.max(lo, v)); };
+  const tidy = function (v) { return Math.round(v * 100) / 100; };
+
+  function fnv1a(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  // 依資料表順序排好、去掉無效項
+  function normalize(counts) {
+    const ids = Object.keys(counts || {})
+      .filter(function (id) { return H.byId[id] && counts[id] > 0; })
+      .sort(function (a, b) { return H.byId[a].order - H.byId[b].order; });
+    const clean = {};
+    ids.forEach(function (id) { clean[id] = Math.floor(counts[id]); });
+    return { ids: ids, counts: clean };
+  }
+
+  function gradeIndex(total) {
+    for (let i = 0; i < GRADES.length; i++) if (total >= GRADES[i].min) return i;
+    return GRADES.length - 1;
+  }
+
+  function disasterIndex(items, counts, conflictCount, cook) {
+    let d = conflictCount * 5;
+    if (cook) d += cook.rawProtein.length * 8 + Math.round(cook.burn * 0.5);
+    items.forEach(function (it) {
+      if (it.tier === 'D') d += counts[it.id] * 20;
+      else if (it.tier === 'C') d += counts[it.id] * 5;
+    });
+    return Math.min(100, d);
+  }
+
+  // cookSnap 是 H.Cooking.snapshot() 的結果；省略時視為每樣食材都煮得剛好
+  function score(rawCounts, cookSnap) {
+    const R = H.Rules;
+    const cook = cookSnap && H.Cooking ? H.Cooking.evaluate(cookSnap) : null;
+    const norm = normalize(rawCounts);
+    const ids = norm.ids;
+    const counts = norm.counts;
+    const set = new Set(ids);
+    const items = ids.map(function (id) { return H.byId[id]; });
+    const portions = ids.reduce(function (s, id) { return s + counts[id]; }, 0);
+    const kinds = function (tier) { return items.filter(function (it) { return it.tier === tier; }).length; };
+    let key = ids.map(function (id) { return id + 'x' + counts[id]; }).join('|');
+    if (cook) key += '|c' + [cook.raw.length, cook.half.length, cook.over.length, Math.round(cook.burn / 10)].join(',');
+
+    if (portions === 0) {
+      const zero = {};
+      ITEM_KEYS.forEach(function (k) { zero[k] = 0; });
+      return {
+        empty: true, ids: ids, counts: counts, portions: 0, parts: zero, sum: 0, penalty: 0, cooking: null, total: 0,
+        gradeIndex: GRADES.length - 1, grade: GRADES[GRADES.length - 1].name,
+        disaster: 0, conflicts: [], goodPairs: [], specials: [], events: [],
+        weirdest: null, best: null, comment: R.comments.empty,
+      };
+    }
+
+    // 1. 正統程度
+    let authentic = 0;
+    let sliceUsedAsMeat = false;
+    if (set.has('sour-cabbage')) authentic += 12;
+    if (set.has('pork-belly')) authentic += 8;
+    else if (set.has('pork-slice')) { authentic += 6; sliceUsedAsMeat = true; }
+    const otherA = items.filter(function (it) {
+      return it.tier === 'A' && !(sliceUsedAsMeat && it.id === 'pork-slice');
+    }).length;
+    authentic += Math.min(4, otherA) * 2.5;
+
+    // 2. 食材搭配
+    const conflicts = R.conflicts.filter(function (c) { return c.test(set); });
+    const goodPairs = R.goodPairs.filter(function (p) { return p.ids.every(function (id) { return set.has(id); }); });
+    const specials = R.specials.filter(function (p) { return p.ids.every(function (id) { return set.has(id); }); });
+    const harmony = clamp(25 - kinds('B') * 1.5 - kinds('C') * 3 - kinds('D') * 4 - conflicts.length * 3 + goodPairs.length * 2, 0, 25);
+
+    // 3. 創意程度
+    const catCount = new Set(items.map(function (it) { return it.cat; })).size;
+    const hasOdd = items.some(function (it) { return it.tier === 'B' || it.tier === 'C' || it.tier === 'D'; });
+    const creativity = clamp(Math.min(9, catCount * 1.5) + Math.min(8, specials.length * 4) + (hasOdd ? 3 : 0), 0, 20);
+
+    // 4. 鍋子存活度
+    const survival = clamp(15 - kinds('D') * 5 - kinds('C'), 0, 15);
+
+    // 5. 整體完成度
+    let completion = portions < 3 ? 0 : portions <= 4 ? 2 : portions <= 15 ? 4 : 3;
+    const hasSeasoning = R.seasoningIds.some(function (id) { return set.has(id); });
+    if (hasSeasoning) completion += 3;
+    const hasProtein = items.some(function (it) { return it.protein; });
+    const hasVeg = items.some(function (it) { return it.cat === 'veg' || it.cat === 'mushroom'; });
+    const hasStarch = items.some(function (it) { return it.cat === 'starch'; });
+    if (hasProtein && hasVeg && hasStarch) completion += 3;
+
+    const parts = {
+      authentic: tidy(authentic), harmony: tidy(harmony), creativity: tidy(creativity),
+      survival: tidy(survival), completion: tidy(completion),
+    };
+    const sum = tidy(ITEM_KEYS.reduce(function (s, k) { return s + parts[k]; }, 0));
+    const penalty = cook ? cook.penalty : 0;
+    const total = Math.max(0, Math.round(tidy(sum - penalty)));
+    const gi = gradeIndex(total);
+
+    // 災難事件
+    const covered = {};
+    const events = [];
+    R.events.forEach(function (ev) {
+      ev.ids.forEach(function (id) { covered[id] = true; });
+      if (ev.ids.length && ev.ids.some(function (id) { return set.has(id); })) events.push(ev);
+    });
+    if (items.some(function (it) { return it.tier === 'D' && !covered[it.id]; })) {
+      events.push(R.events.filter(function (ev) { return ev.ids.length === 0; })[0]);
+    }
+    if (cook && cook.rawProtein.length) events.push(R.cookEvents.raw);
+    if (cook && cook.burn >= 30) events.push(R.cookEvents.burnt);
+
+    // 最奇怪的食材：D > C > B，同級取資料表中排最後的
+    let weirdest = null;
+    items.forEach(function (it) {
+      const rank = H.Tiers[it.tier].rank;
+      if (rank < 2) return;
+      if (!weirdest || rank >= H.Tiers[weirdest.tier].rank) weirdest = it;
+    });
+
+    // 最佳搭配：特殊組合（4 分）優先於加分組合（2 分），同分取表中較前者
+    let best = null;
+    if (specials.length) best = { name: specials[0].name, kind: 'special', points: 4 };
+    else if (goodPairs.length) best = { name: goodPairs[0].name, kind: 'pair', points: 2 };
+
+    const ctx = {
+      set: set, portions: portions, hasSeasoning: hasSeasoning, weirdest: weirdest,
+      best: best ? best.name : null, conflict: conflicts.length ? conflicts[0].name : null,
+      raw: cook && cook.rawProtein.length ? cook.rawProtein[0].name : null,
+      half: cook && cook.half.length ? cook.half[0].name : null,
+      over: cook && cook.over.length ? cook.over[0].name : null,
+    };
+    const comment = buildComment(key, gi, parts, events, ctx, cook);
+
+    return {
+      empty: false, ids: ids, counts: counts, portions: portions, parts: parts, sum: sum, penalty: penalty, cooking: cook, total: total,
+      gradeIndex: gi, grade: GRADES[gi].name, disaster: Math.min(100, disasterIndex(items, counts, conflicts.length, cook)),
+      conflicts: conflicts, goodPairs: goodPairs, specials: specials, events: events,
+      weirdest: weirdest, best: best, comment: comment,
+    };
+  }
+
+  function fill(text, ctx) {
+    return text
+      .replace('{weirdest}', ctx.weirdest ? ctx.weirdest.name : '')
+      .replace('{best}', ctx.best || '')
+      .replace('{conflict}', ctx.conflict || '')
+      .replace('{raw}', ctx.raw || '')
+      .replace('{half}', ctx.half || '')
+      .replace('{over}', ctx.over || '');
+  }
+
+  function pick(list, key, salt, ctx) {
+    const ok = list.filter(function (c) { return typeof c === 'string' || !c.when || c.when(ctx); });
+    if (!ok.length) return '';
+    const c = ok[fnv1a(key + '#' + salt) % ok.length];
+    return fill(typeof c === 'string' ? c : c.t, ctx);
+  }
+
+  // 火候句：有扣分時說最嚴重的問題；完全沒扣分且鍋裡有要煮的食材時稱讚
+  function cookLine(cook, key, ctx) {
+    const C = H.Rules.comments.cooking;
+    if (cook.half.length) return pick(C.half, key, 'cook', ctx);
+    if (cook.over.length) return pick(C.over, key, 'cook', ctx);
+    if (cook.graded && !cook.raw.length && cook.burn === 0) return pick(C.perfect, key, 'cook', ctx);
+    return '';
+  }
+
+  // 評語 = 等級句 + 最高分項目句 + 最低分項目句 + 火候句 + 災難事件句
+  function buildComment(key, gi, parts, events, ctx, cook) {
+    const C = H.Rules.comments;
+    const ratios = ITEM_KEYS.map(function (k) { return { k: k, r: parts[k] / MAX[k] }; });
+    let hi = ratios[0];
+    let lo = ratios[0];
+    ratios.forEach(function (x) {
+      if (x.r > hi.r) hi = x;
+      if (x.r < lo.r) lo = x;
+    });
+    const out = [pick(C.grade[gi], key, 'grade', ctx)];
+    if (hi.r >= 0.4) out.push(pick(C.high[hi.k], key, 'high', ctx));
+    if (lo.k !== hi.k && lo.r < 0.8) out.push(pick(C.low[lo.k], key, 'low', ctx));
+    const cookEvent = events.some(function (e) { return e.cook; });
+    if (cook && !cookEvent) out.push(cookLine(cook, key, ctx));
+    if (events.length) out.push(pick(events[0].lines, key, 'event', ctx));
+    return out.filter(Boolean).join('');
+  }
+
+  // 烹煮中的鍋子狀態（上方資訊區）
+  function status(rawCounts) {
+    const norm = normalize(rawCounts);
+    if (!norm.ids.length) return { text: '等待下鍋', level: 0 };
+    const set = new Set(norm.ids);
+    const items = norm.ids.map(function (id) { return H.byId[id]; });
+    const conflictCount = H.Rules.conflicts.filter(function (c) { return c.test(set); }).length;
+    const d = disasterIndex(items, norm.counts, conflictCount);
+    if (d === 0) return { text: '香氣四溢', level: 0 };
+    if (d < 30) return { text: '味道怪怪的', level: 1 };
+    if (d < 60) return { text: '鍋子開始冒怪煙', level: 2 };
+    return { text: '鍋子在冒黑煙', level: 3 };
+  }
+
+  H.Scoring = {
+    MAX: MAX, ITEM_KEYS: ITEM_KEYS, ITEM_NAMES: ITEM_NAMES, GRADES: GRADES,
+    score: score, status: status, hash: fnv1a,
+  };
+})(window.HotPot = window.HotPot || {});
+
+</script>
+  <script>
+/* 像素圖快取與鍋子動畫。鍋子畫在 200×150 的低解析度 Canvas，再由 CSS 放大（pixelated）。
+   視角是站在鍋前往下看：鍋口是大橢圓，看得到湯面和浮在上面的食材，鍋身只露出前緣。 */
+(function (H) {
+  'use strict';
+
+  const W = 200;
+  const HT = 150;
+  const CX = 100;
+  const CY = 62;        // 鍋口中心
+  const RX = 92;        // 鍋口外緣
+  const RY = 48;
+  const HRX = RX - 5;   // 鍋口內緣（看得到湯的範圍）
+  const HRY = RY - 4;
+  const SRX = RX - 8;   // 湯滿時的湯面
+  const SRY = RY - 7;
+  const DEPTH = 20;     // 鍋身露出的高度
+  const OUTLINE = '#2b1d12';
+  const COPPER = '#c8773a';
+  const COPPER_LIGHT = '#e9a565';
+  const COPPER_DARK = '#8a4a22';
+  const COPPER_INNER = '#6e3a1c';
+  const BASE_SOUP = [243, 226, 180];
+
+  const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── 像素圖快取 ──
+  const spriteCache = {};
+  const urlCache = {};
+  const tintCache = {};
+
+  function hexRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbHex(c) {
+    return '#' + c.map(function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); }).join('');
+  }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+  function sprite(id) {
+    if (spriteCache[id]) return spriteCache[id];
+    const r = H.Sprites.resolve(id);
+    if (!r) return null;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 16;
+    const cx = cv.getContext('2d');
+    const img = cx.createImageData(16, 16);
+    r.rows.forEach(function (row, y) {
+      for (let x = 0; x < 16; x++) {
+        const col = r.palette[row[x]];
+        if (!col) continue;
+        const rgb = hexRgb(col);
+        const i = (y * 16 + x) * 4;
+        img.data[i] = rgb[0]; img.data[i + 1] = rgb[1]; img.data[i + 2] = rgb[2]; img.data[i + 3] = 255;
+      }
+    });
+    cx.putImageData(img, 0, 0);
+    spriteCache[id] = cv;
+    return cv;
+  }
+
+  // 熟度與燒焦的色調：生的偏白、煮過頭偏褐、燒焦偏黑
+  const STAGE_TINT = { raw: 'rgba(255,255,255,0.42)', half: 'rgba(255,255,255,0.18)', over: 'rgba(110,70,30,0.42)' };
+  function tintedSprite(id, stage, burnStep) {
+    const base = sprite(id);
+    if (!base || (!STAGE_TINT[stage] && !burnStep)) return base;
+    const key = id + '|' + stage + '|' + burnStep;
+    if (tintCache[key]) return tintCache[key];
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 16;
+    const c = cv.getContext('2d');
+    c.drawImage(base, 0, 0);
+    c.globalCompositeOperation = 'source-atop';
+    if (STAGE_TINT[stage]) { c.fillStyle = STAGE_TINT[stage]; c.fillRect(0, 0, 16, 16); }
+    if (burnStep) { c.fillStyle = 'rgba(25,15,10,' + (burnStep * 0.16) + ')'; c.fillRect(0, 0, 16, 16); }
+    tintCache[key] = cv;
+    return cv;
+  }
+
+  // 放大後的 PNG data URL（給 DOM 的 <img> 用）
+  function spriteURL(id, scale) {
+    scale = scale || 4;
+    const key = id + '@' + scale;
+    if (urlCache[key]) return urlCache[key];
+    const src = sprite(id);
+    if (!src) return '';
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 16 * scale;
+    const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.drawImage(src, 0, 0, cv.width, cv.height);
+    urlCache[key] = cv.toDataURL('image/png');
+    return urlCache[key];
+  }
+
+  function soupColor(ids) {
+    let acc = BASE_SOUP.map(function (v) { return v * 4; });
+    let wsum = 4;
+    ids.forEach(function (id) {
+      const it = H.byId[id];
+      if (!it || !it.tint) return;
+      const w = it.tintWeight || 1;
+      const c = hexRgb(it.tint);
+      acc = [acc[0] + c[0] * w, acc[1] + c[1] * w, acc[2] + c[2] * w];
+      wsum += w;
+    });
+    return [acc[0] / wsum, acc[1] / wsum, acc[2] / wsum];
+  }
+
+  function ellipseRows(cy, rx, ry, fn) {
+    for (let y = -ry; y <= ry; y++) {
+      const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))));
+      fn(cy + y, w);
+    }
+  }
+
+  function pxEllipse(ctx, cx, cy, rx, ry, color) {
+    ctx.fillStyle = color;
+    ellipseRows(cy, rx, ry, function (y, w) { ctx.fillRect(cx - w, y, w * 2, 1); });
+  }
+
+  function easeOutBounce(x) {
+    const n1 = 7.5625;
+    const d1 = 2.75;
+    if (x < 1 / d1) return n1 * x * x;
+    if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + 0.75;
+    if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + 0.9375;
+    return n1 * (x -= 2.625 / d1) * x + 0.984375;
+  }
+
+  // ── 鍋子靜態圖層（只畫一次）──
+  // back：整個鍋子，鍋口內是深色的鍋壁；front：同一個鍋子但鍋口挖空，蓋在湯和食材上面
+  let layers = null;
+  function buildLayers() {
+    if (layers) return layers;
+    const make = function () {
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = HT;
+      return cv;
+    };
+    const back = make();
+    const b = back.getContext('2d');
+    // 鍋身：由下往上疊橢圓，形成看得到前緣的厚度
+    for (let k = DEPTH; k >= 0; k--) pxEllipse(b, CX, CY + k, RX + 2 - k * 0.35, RY + 2, OUTLINE);
+    // 光從左邊來：左側亮帶、右側暗帶用固定的 x 範圍，鍋底收窄處才不會出現直條紋
+    const LIGHT_X = [CX - RX + 8, CX - RX + 16];
+    const DARK_X = CX + RX - 22;
+    for (let k = DEPTH; k >= 0; k--) {
+      const rx = RX - k * 0.35;
+      ellipseRows(CY + k, rx, RY, function (y, w) {
+        const x0 = CX - w;
+        const x1 = CX + w;
+        b.fillStyle = COPPER; b.fillRect(x0, y, x1 - x0, 1);
+        const lx0 = Math.max(x0, LIGHT_X[0]);
+        const lx1 = Math.min(x1, LIGHT_X[1]);
+        if (lx1 > lx0) { b.fillStyle = COPPER_LIGHT; b.fillRect(lx0, y, lx1 - lx0, 1); }
+        if (x1 > DARK_X) { b.fillStyle = COPPER_DARK; b.fillRect(Math.max(x0, DARK_X), y, x1 - Math.max(x0, DARK_X), 1); }
+      });
+    }
+    // 鍋身飾帶：沿著前緣的一圈金色點點
+    for (let x = -RX + 10; x <= RX - 10; x += 8) {
+      const rx = RX - 12 * 0.35;
+      const y = Math.round(CY + 12 + RY * Math.sqrt(1 - (x * x) / (rx * rx)));
+      b.fillStyle = '#a5552a'; b.fillRect(CX + x - 2, y - 1, 5, 3);
+      b.fillStyle = '#f5c542'; b.fillRect(CX + x, y, 1, 1);
+    }
+    // 把手
+    [-1, 1].forEach(function (side) {
+      const x = side < 0 ? CX - RX - 11 : CX + RX + 1;
+      b.fillStyle = OUTLINE; b.fillRect(x, CY + 2, 10, 12);
+      b.fillStyle = COPPER_DARK; b.fillRect(x + 2, CY + 4, 6, 8);
+      b.fillStyle = OUTLINE; b.fillRect(x + 4, CY + 6, 2, 4);
+    });
+    // 鍋緣
+    pxEllipse(b, CX, CY, RX + 2, RY + 2, OUTLINE);
+    pxEllipse(b, CX, CY, RX, RY, COPPER_LIGHT);
+    pxEllipse(b, CX, CY + 1, RX - 2, RY - 2, COPPER);
+    // 鍋緣反光：貼著左上方的鍋緣
+    b.fillStyle = '#fff1d6';
+    [[-58, 16], [-76, 6]].forEach(function (h) {
+      const y = Math.round(CY - RY * Math.sqrt(1 - (h[0] * h[0]) / (RX * RX))) + 2;
+      b.fillRect(CX + h[0], y, h[1], 1);
+    });
+
+    const front = make();
+    const f = front.getContext('2d');
+    f.drawImage(back, 0, 0);
+    ellipseRows(CY, HRX, HRY, function (y, w) { f.clearRect(CX - w, y, w * 2, 1); });
+
+    // 鍋內壁：上半較亮（看得到的後壁），下半較暗
+    pxEllipse(b, CX, CY, HRX + 1, HRY + 1, OUTLINE);
+    pxEllipse(b, CX, CY, HRX, HRY, COPPER_INNER);
+    pxEllipse(b, CX, CY - 6, HRX - 6, HRY - 10, '#7d4321');
+
+    layers = { back: back, front: front };
+    return layers;
+  }
+
+  // 鍋內 20 個位置（相對湯面中心，湯滿時的座標）。
+  // 第一個放中間，之後每次挑離已用位置最遠的，食材少時也會散開
+  const SLOTS = (function () {
+    const rows = [{ y: -26, n: 3 }, { y: -13, n: 5 }, { y: 0, n: 5 }, { y: 13, n: 4 }, { y: 26, n: 3 }];
+    const pool = [];
+    rows.forEach(function (r) {
+      const half = Math.floor(SRX * 0.82 * Math.sqrt(1 - (r.y * r.y) / (SRY * SRY))) - 10;
+      for (let i = 0; i < r.n; i++) pool.push({ x: Math.round(-half + (2 * half * i) / (r.n - 1)), y: r.y });
+    });
+    const dist = function (a, b) { const dx = (a.x - b.x) / 1.8; const dy = a.y - b.y; return dx * dx + dy * dy; };
+    pool.sort(function (a, b) { return dist(a, { x: 0, y: 1 }) - dist(b, { x: 0, y: 1 }); });
+    const out = [pool.shift()];
+    while (pool.length) {
+      let bestI = 0;
+      let bestD = -1;
+      pool.forEach(function (p, i) {
+        const d = Math.min.apply(null, out.map(function (o) { return dist(p, o); }));
+        if (d > bestD) { bestD = d; bestI = i; }
+      });
+      out.push(pool.splice(bestI, 1)[0]);
+    }
+    return out;
+  })();
+
+  function Pot(canvas) {
+    this.canvas = canvas;
+    canvas.width = W;
+    canvas.height = HT;
+    this.ctx = canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+    this.layers = buildLayers();
+    this.items = [];
+    this.steam = [];
+    this.bubbles = [];
+    this.drops = [];
+    this.soup = BASE_SOUP.slice();
+    this.cook = { level: 100, burn: 0, fire: 0, stages: [] };
+    this.shakeUntil = 0;
+    this.shakeAmp = 0;
+    this.fx = {};
+    this.fxStart = 0;
+    this.lid = null;
+    this.running = true;
+    this.last = performance.now();
+    const self = this;
+    this._frame = function (ts) {
+      if (!self.running) return;
+      self.update(ts);
+      self.draw(ts);
+      requestAnimationFrame(self._frame);
+    };
+    requestAnimationFrame(this._frame);
+  }
+
+  Pot.prototype.destroy = function () { this.running = false; };
+
+  // 湯面：湯越少，湯面越低、越小
+  Pot.prototype.surface = function () {
+    const L = Math.max(0, Math.min(1, this.cook.level / 100));
+    const s = 0.84 + 0.16 * L;
+    return { y: CY + 2 + Math.round((1 - L) * 12), rx: Math.round(SRX * s), ry: Math.round(SRY * s), s: s, L: L };
+  };
+
+  Pot.prototype.slotPos = function (i) {
+    const sl = SLOTS[i % SLOTS.length];
+    const sf = this.surface();
+    const cx = CX + Math.round(sl.x * sf.s);
+    const cy = sf.y + Math.round(sl.y * sf.s);
+    return { x: cx - 8, y: cy - 12, cx: cx, cy: cy };
+  };
+
+  // 依加入順序同步鍋內食材；新出現的食材會有掉落彈跳與水花
+  Pot.prototype.setItems = function (order, animate) {
+    const now = performance.now();
+    const prev = {};
+    this.items.forEach(function (it) { prev[it.key] = it.born; });
+    const occ = {};
+    const self = this;
+    let added = 0;
+    this.items = order.map(function (id, i) {
+      occ[id] = (occ[id] || 0) + 1;
+      const key = id + '#' + occ[id];
+      const isNew = prev[key] === undefined;
+      if (isNew && animate) {
+        added++;
+        const p = self.slotPos(i);
+        self.splash(p.cx, p.cy + 2);
+      }
+      return { id: id, key: key, born: isNew && animate ? now : (prev[key] !== undefined ? prev[key] : -1e9) };
+    });
+    this.soup = soupColor(order);
+    if (added) this.shake(220, 1);
+  };
+
+  // 火候狀態：level 湯量 0–100、burn 燒焦 0–100、fire 火力 0–3、stages 每份食材的熟度
+  Pot.prototype.setCook = function (cook) {
+    this.cook = {
+      level: cook.level, burn: cook.burn, fire: cook.fire,
+      stages: (cook.stages || []).slice(),
+    };
+  };
+
+  Pot.prototype.shake = function (ms, amp) {
+    if (reduceMotion) return;
+    this.shakeUntil = performance.now() + ms;
+    this.shakeAmp = amp;
+  };
+
+  Pot.prototype.splash = function (x, y) {
+    const light = this.cook.level > 0 ? rgbHex(mix(this.soup, [255, 255, 255], 0.5)) : '#8a5a3a';
+    for (let i = 0; i < 8; i++) {
+      this.drops.push({ x: x, y: y, vx: (Math.random() - 0.5) * 2.4, vy: -1.4 - Math.random() * 1.2, life: 520, born: performance.now(), color: light });
+    }
+  };
+
+  Pot.prototype.setFx = function (list) {
+    const fx = {};
+    (list || []).forEach(function (k) { fx[k] = true; });
+    this.fx = fx;
+    this.fxStart = performance.now();
+    this.popDone = false;
+  };
+
+  Pot.prototype.playLid = function (done) {
+    this.lid = { start: performance.now(), done: done, burst: false };
+  };
+
+  Pot.prototype.steamColor = function (t) {
+    if (this.fx.pop && t - this.fxStart > 600) return '#2a2a2a';
+    if (this.cook.burn > 20 || this.fx.burnt) return '#3a3430';
+    if (this.fx.leather) return '#9a7a5a';
+    return '#ffffff';
+  };
+
+  Pot.prototype.update = function (t) {
+    const dt = Math.min(50, t - this.last);
+    this.last = t;
+    const k = dt / 16.7;
+    const wind = this.fx.blow ? 1.6 : 0;
+    const sf = this.surface();
+    const heat = [0, 0.5, 1, 1.6][this.cook.fire] || 0;
+    const wet = this.cook.level > 0;
+
+    // 蒸氣：火越大越多；關火只剩一點熱氣
+    const lidClosed = this.lid && t - this.lid.start > 300 && t - this.lid.start < 1300;
+    let rate = (0.08 + heat * 0.3 + this.items.length * 0.008) * (reduceMotion ? 0.4 : 1);
+    if (!wet) rate = 0.15 + this.cook.burn * 0.006;
+    if (!lidClosed && Math.random() < rate * k && this.steam.length < 80) {
+      this.steam.push({
+        x: CX + (Math.random() - 0.5) * sf.rx * 1.6, y: sf.y + (Math.random() - 0.5) * sf.ry,
+        vx: (Math.random() - 0.5) * 0.2, vy: -0.3 - Math.random() * 0.3,
+        size: 2 + Math.floor(Math.random() * 3), life: 1400 + Math.random() * 1200, born: t, color: this.steamColor(t),
+      });
+    }
+    if (lidClosed && Math.random() < 0.3 * k) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.steam.push({ x: CX + side * (RX - 2), y: CY, vx: side * 0.4, vy: -0.4, size: 3, life: 900, born: t, color: '#ffffff' });
+    }
+    this.steam = this.steam.filter(function (p) {
+      p.x += (p.vx + wind + Math.sin((t + p.born) / 300) * 0.08) * k;
+      p.y += p.vy * k;
+      return t - p.born < p.life && p.y > -10 && p.x > -10 && p.x < W + 10;
+    });
+
+    // 氣泡：只有開火且有湯時才滾
+    if (wet && heat && !lidClosed && Math.random() < (0.06 + heat * 0.12 + this.items.length * 0.006) * k && this.bubbles.length < 18) {
+      const a = Math.random() * Math.PI * 2;
+      const rr = Math.sqrt(Math.random()) * 0.85;
+      this.bubbles.push({ x: Math.round(CX + Math.cos(a) * sf.rx * rr), y: Math.round(sf.y + Math.sin(a) * sf.ry * rr), born: t, life: 400 + Math.random() * 500 / heat });
+    }
+    this.bubbles = this.bubbles.filter(function (b) { return t - b.born < b.life + 150; });
+
+    // 水花
+    this.drops = this.drops.filter(function (d) {
+      d.x += d.vx * k;
+      d.y += d.vy * k;
+      d.vy += 0.15 * k;
+      return t - d.born < d.life;
+    });
+
+    // 結果頁特效
+    if (this.fx.vibrate && !reduceMotion && (t - this.fxStart) % 1400 < 30) this.shake(400, 1);
+    if (this.fx.pop && !this.popDone && t - this.fxStart > 600) {
+      this.popDone = true;
+      this.shake(500, 3);
+      for (let i = 0; i < 20; i++) {
+        this.steam.push({ x: CX + (Math.random() - 0.5) * 80, y: CY - 6, vx: (Math.random() - 0.5) * 1.2, vy: -0.6 - Math.random() * 0.8, size: 3 + Math.floor(Math.random() * 3), life: 1400, born: t, color: '#2a2a2a' });
+      }
+    }
+
+    // 鍋蓋
+    if (this.lid) {
+      const a = t - this.lid.start;
+      if (a > 450 && a < 1300 && !reduceMotion && Math.random() < 0.2) this.shake(120, 1);
+      if (a >= 1300 && !this.lid.burst) {
+        this.lid.burst = true;
+        for (let i = 0; i < 40; i++) {
+          this.steam.push({ x: CX + (Math.random() - 0.5) * SRX * 1.8, y: CY + (Math.random() - 0.5) * SRY, vx: (Math.random() - 0.5) * 0.8, vy: -0.8 - Math.random(), size: 3 + Math.floor(Math.random() * 4), life: 1500, born: t, color: this.steamColor(t) });
+        }
+      }
+      if (a >= 1800) {
+        const done = this.lid.done;
+        this.lid = null;
+        if (done) done();
+      }
+    }
+  };
+
+  // 爐火：在鍋子後面，從鍋底兩側冒出來
+  Pot.prototype.drawFlames = function (ctx, t) {
+    const heat = this.cook.fire;
+    if (!heat) return;
+    const flames = [-74, -62, -50, -38, 38, 50, 62, 74];
+    flames.forEach(function (fx, i) {
+      const h = heat * 4 + Math.round((Math.sin(t / 90 + i * 1.3) + 1) * (1 + heat));
+      const x = CX + fx - 3;
+      const base = 136;
+      ctx.fillStyle = '#f08a24';
+      ctx.fillRect(x, base - h, 6, h);
+      ctx.fillStyle = '#f5c542';
+      ctx.fillRect(x + 1, base - h + 3, 4, Math.max(0, h - 3));
+      ctx.fillStyle = '#4fa3f7';
+      ctx.fillRect(x + 1, base - 2, 4, 2);
+    });
+  };
+
+  Pot.prototype.drawStove = function (ctx) {
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(14, 136, 172, 14);
+    ctx.fillStyle = '#3a3a42';
+    ctx.fillRect(16, 138, 168, 12);
+    ctx.fillStyle = '#55555f';
+    ctx.fillRect(16, 138, 168, 2);
+    // 火力旋鈕
+    const knobX = 172;
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(knobX - 5, 140, 10, 8);
+    ctx.fillStyle = this.cook.fire ? '#f5c542' : '#888';
+    ctx.fillRect(knobX - 3, 142, 6, 4);
+  };
+
+  Pot.prototype.drawSoup = function (ctx, soup) {
+    const sf = this.surface();
+    const burn = this.cook.burn / 100;
+    if (sf.L <= 0) {
+      // 湯燒乾：露出鍋底，越焦越黑
+      const bottom = mix([150, 90, 45], [30, 20, 15], burn);
+      pxEllipse(ctx, CX, sf.y, sf.rx, sf.ry, rgbHex(mix(bottom, [0, 0, 0], 0.25)));
+      pxEllipse(ctx, CX, sf.y + 1, sf.rx - 2, sf.ry - 2, rgbHex(bottom));
+      ctx.fillStyle = rgbHex(mix(bottom, [0, 0, 0], 0.5));
+      const spots = [[-40, -8], [22, 10], [-10, 16], [48, -4], [-58, 8], [6, -18]];
+      spots.slice(0, 1 + Math.floor(burn * 6)).forEach(function (s) { ctx.fillRect(CX + s[0], sf.y + s[1], 6, 3); });
+      return;
+    }
+    const col = burn > 0 ? mix(soup, [60, 40, 25], burn * 0.6) : soup;
+    pxEllipse(ctx, CX, sf.y, sf.rx, sf.ry, rgbHex(mix(col, [0, 0, 0], 0.2)));
+    pxEllipse(ctx, CX, sf.y + 1, sf.rx - 2, sf.ry - 2, rgbHex(col));
+    ctx.fillStyle = rgbHex(mix(col, [255, 255, 255], 0.35));
+    ctx.fillRect(CX - 52, sf.y - Math.round(sf.ry * 0.6), 16, 1);
+    ctx.fillRect(CX + 30, sf.y + Math.round(sf.ry * 0.5), 12, 1);
+    ctx.fillRect(CX - 20, sf.y + Math.round(sf.ry * 0.7), 8, 1);
+  };
+
+  Pot.prototype.drawItems = function (ctx, t, soup) {
+    const self = this;
+    const wet = this.cook.level > 0;
+    const heat = this.cook.fire;
+    const waterline = rgbHex(soup);
+    const burnStep = Math.min(4, Math.ceil(this.cook.burn / 25));
+    this.drawOrder().forEach(function (i) {
+      const it = self.items[i];
+      const p = self.slotPos(i);
+      const bob = reduceMotion || !wet ? 0 : Math.round(Math.sin(t / (500 - heat * 80) + i * 1.7) * (0.6 + heat * 0.4));
+      const age = t - it.born;
+      const drop = age >= 0 && age < 500 ? -Math.round(34 * (1 - easeOutBounce(age / 500))) : 0;
+      const img = tintedSprite(it.id, self.cook.stages[i], burnStep);
+      if (img) ctx.drawImage(img, p.x, p.y + bob + drop);
+      if (wet) {
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = waterline;
+        ctx.fillRect(p.x, p.y + 12, 16, 4);
+        ctx.globalAlpha = 1;
+      }
+    });
+  };
+
+  // 由後往前畫
+  Pot.prototype.drawOrder = function () {
+    const idx = this.items.map(function (_, i) { return i; });
+    idx.sort(function (a, b) { return SLOTS[a].y - SLOTS[b].y || a - b; });
+    return idx;
+  };
+
+  Pot.prototype.drawBubbles = function (ctx, t, soup) {
+    const light = rgbHex(mix(soup, [255, 255, 255], 0.45));
+    const dark = rgbHex(mix(soup, [0, 0, 0], 0.12));
+    this.bubbles.forEach(function (b) {
+      const a = t - b.born;
+      if (a < b.life) {
+        const r = 1 + Math.floor((a / b.life) * 2);
+        ctx.fillStyle = dark;
+        ctx.fillRect(b.x - r, b.y - r, r * 2, r * 2);
+        ctx.fillStyle = light;
+        ctx.fillRect(b.x - r, b.y - r, r * 2 - 1, r * 2 - 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(b.x - r, b.y - r, 1, 1);
+      } else {
+        ctx.fillStyle = light;
+        ctx.fillRect(b.x - 3, b.y, 1, 1);
+        ctx.fillRect(b.x + 2, b.y, 1, 1);
+        ctx.fillRect(b.x, b.y - 3, 1, 1);
+      }
+    });
+  };
+
+  // 鍋蓋：從上方落下蓋住鍋口，最後往上掀開
+  Pot.prototype.drawLid = function (ctx, t) {
+    const a = t - this.lid.start;
+    let oy;
+    if (a < 450) oy = -110 + 110 * easeOutBounce(a / 450);
+    else if (a < 1300) oy = 0;
+    else oy = -((a - 1300) / 500) * 130;
+    oy = Math.round(oy);
+    ctx.globalAlpha = a > 1300 ? Math.max(0, 1 - (a - 1300) / 500) : 1;
+    pxEllipse(ctx, CX, CY + oy, RX + 3, RY + 3, OUTLINE);
+    pxEllipse(ctx, CX, CY + oy, RX + 1, RY + 1, COPPER_DARK);
+    pxEllipse(ctx, CX, CY - 3 + oy, RX - 6, RY - 4, OUTLINE);
+    pxEllipse(ctx, CX, CY - 3 + oy, RX - 8, RY - 6, COPPER);
+    pxEllipse(ctx, CX - 22, CY - 16 + oy, 34, 12, COPPER_LIGHT);
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(CX - 10, CY - 12 + oy, 20, 14);
+    ctx.fillStyle = '#f5c542';
+    ctx.fillRect(CX - 8, CY - 10 + oy, 16, 8);
+    ctx.fillStyle = '#fff1a8';
+    ctx.fillRect(CX - 6, CY - 9 + oy, 6, 2);
+    ctx.globalAlpha = 1;
+  };
+
+  Pot.prototype.drawFxOverlay = function (ctx, t) {
+    const a = t - this.fxStart;
+    if (this.fx.duck) {
+      const duck = sprite('rubber-duck');
+      const sf = this.surface();
+      const x = Math.round(CX - 8 + Math.sin(t / 1500) * 50);
+      const y = sf.y - 30 + Math.round(Math.sin(t / 300));
+      ctx.save();
+      if (Math.cos(t / 1500) < 0) { ctx.translate(x * 2 + 16, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(duck, x, y);
+      ctx.restore();
+    }
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    if (this.fx.bluescreen && Math.floor(t / 500) % 2 === 0) {
+      ctx.fillStyle = OUTLINE;
+      ctx.fillRect(CX - 26, 2, 52, 16);
+      ctx.fillStyle = '#4fa3f7';
+      ctx.fillText('Ctrl+Z', CX, 14);
+    }
+    if (this.fx.pop && a > 600 && a < 1500) {
+      ctx.fillStyle = '#f5c542';
+      ctx.fillRect(CX - 22, 2, 44, 18);
+      ctx.fillStyle = OUTLINE;
+      ctx.fillText('POP!', CX, 16);
+    }
+    if (this.fx.alarm) {
+      const on = Math.floor(t / 350) % 2 === 0;
+      ctx.fillStyle = OUTLINE;
+      ctx.fillRect(4, 4, 14, 14);
+      ctx.fillStyle = on ? '#ff3b30' : '#7a1a14';
+      ctx.fillRect(6, 6, 10, 10);
+      if (on) {
+        ctx.fillStyle = 'rgba(255,59,48,0.12)';
+        ctx.fillRect(0, 0, W, HT);
+      }
+    }
+  };
+
+  Pot.prototype.draw = function (t) {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, W, HT);
+    ctx.save();
+    if (t < this.shakeUntil) {
+      ctx.translate(Math.round((Math.random() - 0.5) * 2 * this.shakeAmp), Math.round((Math.random() - 0.5) * 2 * this.shakeAmp));
+    }
+    const soup = this.fx.bluescreen ? [47, 111, 214] : this.soup;
+    this.drawFlames(ctx, t);
+    ctx.drawImage(this.layers.back, 0, 0);
+    this.drawSoup(ctx, soup);
+    this.drawItems(ctx, t, soup);
+    if (this.cook.level > 0) this.drawBubbles(ctx, t, soup);
+    ctx.drawImage(this.layers.front, 0, 0);
+    this.drawStove(ctx);
+    this.drops.forEach(function (d) {
+      ctx.fillStyle = d.color;
+      ctx.fillRect(Math.round(d.x), Math.round(d.y), 2, 2);
+    });
+    if (this.lid) this.drawLid(ctx, t);
+    this.steam.forEach(function (p) {
+      const life = (t - p.born) / p.life;
+      // 先淡入再淡出，剛冒出來時才不會像湯上的碎屑
+      ctx.globalAlpha = Math.max(0, 0.45 * Math.sin(Math.PI * Math.min(1, life)));
+      ctx.fillStyle = p.color;
+      const s = p.size + Math.floor(life * 3);
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s);
+    });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    this.drawFxOverlay(ctx, t);
+  };
+
+  // 回傳被點到的食材在 items 裡的索引；沒點到回傳 -1
+  Pot.prototype.hitTest = function (clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const lx = ((clientX - rect.left) / rect.width) * W;
+    const ly = ((clientY - rect.top) / rect.height) * HT;
+    const order = this.drawOrder().reverse();
+    for (let n = 0; n < order.length; n++) {
+      const p = this.slotPos(order[n]);
+      if (lx >= p.x - 1 && lx < p.x + 17 && ly >= p.y - 1 && ly < p.y + 17) return order[n];
+    }
+    return -1;
+  };
+
+  // 某個位置在螢幕上的座標（給飛入動畫當終點）
+  Pot.prototype.screenPos = function (i) {
+    const rect = this.canvas.getBoundingClientRect();
+    const p = this.slotPos(i);
+    return { x: rect.left + (p.cx / W) * rect.width, y: rect.top + ((p.cy - 4) / HT) * rect.height };
+  };
+
+  H.Render = { sprite: sprite, spriteURL: spriteURL, soupColor: soupColor, Pot: Pot, W: W, H: HT, reduceMotion: reduceMotion };
+})(window.HotPot = window.HotPot || {});
+
+</script>
+  <script>
+/* 成績卡：1080×1350 像素風圖片，可下載或用系統分享。 */
+(function (H) {
+  'use strict';
+
+  const CW = 1080;
+  const CH = 1350;
+  const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",sans-serif';
+  const INK = '#2b1d12';
+
+  function box(ctx, x, y, w, h, fill, border) {
+    ctx.fillStyle = border || INK;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = fill;
+    ctx.fillRect(x + 8, y + 8, w - 16, h - 16);
+  }
+
+  const NO_LINE_START = '，。、！？；：」）…';
+
+  // 中文逐字換行；標點不放行首（允許稍微超出寬度）
+  function wrap(ctx, text, maxWidth, maxLines) {
+    const lines = [];
+    let line = '';
+    for (const ch of text) {
+      if (ctx.measureText(line + ch).width > maxWidth && NO_LINE_START.indexOf(ch) < 0) {
+        lines.push(line);
+        line = ch;
+        if (lines.length === maxLines) break;
+      } else {
+        line += ch;
+      }
+    }
+    if (lines.length < maxLines && line) lines.push(line);
+    if (lines.length === maxLines && lines.join('').length < text.length) {
+      lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…';
+    }
+    return lines;
+  }
+
+  function buildCard(result, potCanvas) {
+    const c = document.createElement('canvas');
+    c.width = CW;
+    c.height = CH;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    // 夜市背景與雨棚
+    ctx.fillStyle = '#1d1b3a';
+    ctx.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = i % 2 ? '#fff4e0' : '#d94a3a';
+      ctx.fillRect(i * 90, 0, 90, 96);
+      ctx.fillRect(i * 90 + 15, 96, 60, 15);
+      ctx.fillRect(i * 90 + 30, 111, 30, 9);
+    }
+    const bulbs = ['#f5c542', '#ff7a59', '#7ee0c3', '#f29bb0'];
+    for (let i = 0; i < 18; i++) {
+      ctx.fillStyle = bulbs[i % bulbs.length];
+      ctx.fillRect(30 + i * 58, 140 + (i % 2) * 10, 14, 14);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f5c542';
+    ctx.font = '900 76px ' + FONT;
+    ctx.fillText('酸菜白肉鍋大師', CW / 2, 255);
+    ctx.fillStyle = '#fff4e0';
+    ctx.font = '700 36px ' + FONT;
+    ctx.fillText('這鍋到底能不能吃？', CW / 2, 305);
+
+    // 鍋子
+    box(ctx, 90, 340, 900, 520, '#2a2752');
+    ctx.drawImage(potCanvas, 220, 360, 640, 480);
+
+    // 分數
+    box(ctx, 90, 880, 900, 420, '#fff4e0');
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#d94a3a';
+    ctx.font = '900 150px ' + FONT;
+    ctx.fillText(String(result.total), 130, 1040);
+    const numW = ctx.measureText(String(result.total)).width;
+    ctx.fillStyle = INK;
+    ctx.font = '900 44px ' + FONT;
+    ctx.fillText('/100', 140 + numW, 1040);
+
+    ctx.fillStyle = INK;
+    ctx.font = '900 46px ' + FONT;
+    const gradeLines = wrap(ctx, result.grade, 470, 2);
+    gradeLines.forEach(function (l, i) { ctx.fillText(l, 490, 960 + i * 56); });
+
+    // 災難指數
+    ctx.font = '700 30px ' + FONT;
+    ctx.fillText('災難指數 ' + result.disaster + '%', 490, 1060 - (gradeLines.length === 1 ? 50 : 0));
+    const by = 1076 - (gradeLines.length === 1 ? 50 : 0);
+    ctx.fillStyle = INK;
+    ctx.fillRect(490, by, 440, 28);
+    ctx.fillStyle = '#5b5b66';
+    ctx.fillRect(494, by + 4, 432, 20);
+    ctx.fillStyle = result.disaster >= 60 ? '#d94a3a' : result.disaster >= 30 ? '#f08a24' : '#4caf50';
+    ctx.fillRect(494, by + 4, Math.round(432 * result.disaster / 100), 20);
+
+    // 評語
+    ctx.fillStyle = INK;
+    ctx.font = '500 32px ' + FONT;
+    wrap(ctx, '「' + result.comment + '」', 820, 4).forEach(function (l, i) { ctx.fillText(l, 130, 1135 + i * 44); });
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f5c542';
+    ctx.font = '700 28px ' + FONT;
+    ctx.fillText('#酸菜白肉鍋大師　你的鍋能拿幾分？', CW / 2, CH - 14);
+    return c;
+  }
+
+  function shareText(result) {
+    return '我在《酸菜白肉鍋大師》煮出 ' + result.total + ' 分：「' + result.grade + '」！災難指數 ' + result.disaster + '%。 #酸菜白肉鍋大師';
+  }
+
+  function toBlob(canvas) {
+    return new Promise(function (resolve) { canvas.toBlob(resolve, 'image/png'); });
+  }
+
+  // file:// 在部分瀏覽器也算安全環境，但分享檔案通常會失敗，一律改走下載
+  function canNativeShare() {
+    return location.protocol !== 'file:' && !!(window.isSecureContext && navigator.share && navigator.canShare);
+  }
+
+  function nativeShare(canvas, result) {
+    return toBlob(canvas).then(function (blob) {
+      const file = new File([blob], 'hotpot-score.png', { type: 'image/png' });
+      if (!navigator.canShare({ files: [file] })) throw new Error('此瀏覽器不支援分享圖片');
+      return navigator.share({ files: [file], title: '酸菜白肉鍋大師', text: shareText(result) });
+    });
+  }
+
+  function download(canvas) {
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = 'hotpot-score-' + Date.now() + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function threadsURL(result) {
+    return 'https://www.threads.net/intent/post?text=' + encodeURIComponent(shareText(result));
+  }
+
+  H.Share = { buildCard: buildCard, canNativeShare: canNativeShare, nativeShare: nativeShare, download: download, threadsURL: threadsURL, shareText: shareText };
+})(window.HotPot = window.HotPot || {});
+
+</script>
+  <script>
+/* 畫面互動：選食材、火候、鍋內清單、確認視窗、結果頁、分享、玩法說明。 */
+(function (H) {
+  'use strict';
+
+  const $ = function (id) { return document.getElementById(id); };
+  const cfg = H.Config;
+  const K = H.Cooking;
+  const HELP_KEY = 'hotpot-help-seen';
+
+  const state = {
+    order: [],        // 依加入順序的每一份食材 id（鍋內真實內容）
+    cook: K.create(), // 火候：每份食材的熟度、湯量、燒焦程度；pieces 與 order 一一對應
+    busy: false,      // 上菜動畫中，暫停計時
+    quipIdx: {},      // 每個食材下一句要用第幾句吐槽
+    cat: H.Categories[0].id,
+    layout: {},       // 每個分類的顯示順序（每局隨機打亂）
+    pot: null,
+    resultPot: null,
+    result: null,
+  };
+
+  function counts() {
+    const c = {};
+    state.order.forEach(function (id) { c[id] = (c[id] || 0) + 1; });
+    return c;
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function el(tag, attrs, children) {
+    const e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k === 'class') e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+
+  function spriteImg(id, cls) {
+    return el('img', { src: H.Render.spriteURL(id), alt: '', class: 'pixel' + (cls ? ' ' + cls : ''), draggable: 'false' });
+  }
+
+  // ── 老闆對話泡泡 ──
+  let lastSay = 0;
+  function say(text, mood) {
+    lastSay = performance.now();
+    const b = $('bubble');
+    b.textContent = text;
+    b.dataset.mood = mood || '';
+    b.classList.remove('pop');
+    void b.offsetWidth;
+    b.classList.add('pop');
+  }
+
+  // ── 分頁與食材卡 ──
+  function renderTabs() {
+    const tabs = $('tabs');
+    tabs.innerHTML = '';
+    H.Categories.forEach(function (c) {
+      const first = H.Ingredients.filter(function (it) { return it.cat === c.id; })[0];
+      const btn = el('button', {
+        class: 'tab', type: 'button', role: 'tab', id: 'tab-' + c.id,
+        'aria-selected': String(c.id === state.cat), 'aria-controls': 'grid',
+      }, [first ? spriteImg(first.id) : null, el('span', { text: c.name })]);
+      btn.addEventListener('click', function () {
+        state.cat = c.id;
+        renderTabs();
+        renderGrid();
+        $('grid').scrollTop = 0;
+      });
+      tabs.appendChild(btn);
+    });
+    $('grid').setAttribute('aria-labelledby', 'tab-' + state.cat);
+  }
+
+  function renderGrid() {
+    const grid = $('grid');
+    const c = counts();
+    grid.innerHTML = '';
+    state.layout[state.cat].forEach(function (id) {
+      const it = H.byId[id];
+      const n = c[id] || 0;
+      const card = el('button', {
+        class: 'card' + (n >= cfg.maxPerItem ? ' full' : ''), type: 'button', 'data-id': id,
+        'aria-label': '加入' + it.name + (n ? '，鍋裡已有 ' + n + ' 份' : ''),
+      }, [
+        spriteImg(id),
+        el('span', { class: 'name', text: it.name }),
+        el('span', { class: 'desc', text: it.desc }),
+        n ? el('span', { class: 'badge', text: '×' + n }) : null,
+      ]);
+      card.addEventListener('click', function () { addIngredient(id, card); });
+      grid.appendChild(card);
+    });
+  }
+
+  function updateCardBadge(id) {
+    const card = $('grid').querySelector('[data-id="' + id + '"]');
+    if (!card) return;
+    const n = counts()[id] || 0;
+    let badge = card.querySelector('.badge');
+    if (n && !badge) { badge = el('span', { class: 'badge' }); card.appendChild(badge); }
+    if (badge) { if (n) badge.textContent = '×' + n; else badge.remove(); }
+    card.classList.toggle('full', n >= cfg.maxPerItem);
+    card.setAttribute('aria-label', '加入' + H.byId[id].name + (n ? '，鍋裡已有 ' + n + ' 份' : ''));
+  }
+
+  // ── 鍋內清單與上方資訊 ──
+  function renderPotList() {
+    const ul = $('pot-items');
+    const c = counts();
+    ul.innerHTML = '';
+    const seen = [];
+    state.order.forEach(function (id) { if (seen.indexOf(id) < 0) seen.push(id); });
+    if (!seen.length) {
+      ul.appendChild(el('li', { class: 'empty', text: '鍋裡空空的，點下方食材加入吧！' }));
+    }
+    seen.forEach(function (id) {
+      const rm = el('button', { type: 'button', 'aria-label': '撈出一份' + H.byId[id].name, text: '－' });
+      rm.addEventListener('click', function () { removeOne(id); });
+      ul.appendChild(el('li', { class: 'chip', 'data-id': id }, [
+        spriteImg(id), el('span', { text: H.byId[id].name }), c[id] > 1 ? el('b', { text: '×' + c[id] }) : null,
+        K.profile(id) ? el('em', { class: 'doneness' }) : null, rm,
+      ]));
+    });
+    $('stat-count').textContent = state.order.length + ' / ' + cfg.maxTotal;
+    syncCook();
+  }
+
+  // ── 火候 ──
+  // 同一食材的每一份熟度可能不同，例如「生1・剛好2」
+  function donenessOf(id) {
+    const n = { raw: 0, half: 0, done: 0, over: 0 };
+    state.cook.pieces.forEach(function (p) { if (p.id === id) n[K.stage(id, p.heat)]++; });
+    const kinds = Object.keys(n).filter(function (k) { return n[k]; });
+    const worst = n.raw || n.half ? 'raw' : n.over ? 'over' : 'done';
+    const text = kinds.length === 1 ? K.STAGES[kinds[0]].short
+      : kinds.map(function (k) { return K.STAGES[k].short + n[k]; }).join('・');
+    return { text: text, level: worst };
+  }
+
+  function fmtTime(sec) {
+    const s = Math.floor(sec);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function cookStatus() {
+    const ck = state.cook;
+    if (ck.burn > 0) return { text: '鍋底燒焦了！', level: 3 };
+    if (ck.lit && ck.level < K.LOW_SOUP) return { text: '湯快燒乾了', level: 2 };
+    return H.Scoring.status(counts());
+  }
+
+  // 把火候狀態同步到鍋子畫面、上方資訊、湯量條、火力鈕、鍋內清單
+  function syncCook() {
+    const ck = state.cook;
+    state.pot.setCook({
+      level: ck.level, burn: ck.burn, fire: ck.fire,
+      stages: ck.pieces.map(function (p) { return K.stage(p.id, p.heat); }),
+    });
+    $('stat-time').textContent = fmtTime(ck.elapsed);
+    const st = cookStatus();
+    $('stat-status').textContent = st.text;
+    $('stat-status').dataset.level = st.level;
+    const bar = $('soup-bar');
+    bar.style.width = ck.level + '%';
+    bar.dataset.low = String(ck.level < K.LOW_SOUP);
+    $('soup-val').textContent = Math.round(ck.level) + '%';
+    $('fire-label').textContent = K.FIRE[ck.fire].name;
+    $('fire-label').dataset.fire = ck.fire;
+    if (!state.busy) {
+      $('fire-down').disabled = ck.fire === 0;
+      $('fire-up').disabled = ck.fire === K.FIRE.length - 1;
+    }
+    Array.prototype.forEach.call($('pot-items').querySelectorAll('.chip'), function (li) {
+      const em = li.querySelector('.doneness');
+      if (!em) return;
+      const d = donenessOf(li.dataset.id);
+      em.textContent = d.text;
+      em.dataset.level = d.level;
+    });
+  }
+
+  // 老闆的火候提醒：剛說完話時先不打斷，湯快乾、燒焦這種重要提醒會等下一次再說
+  let pendingHint = null;
+  const HINT_RANK = { dry: 3, low: 2, over: 1, done: 0 };
+  function hint(h) {
+    if (!pendingHint || HINT_RANK[h.type] >= HINT_RANK[pendingHint.type]) pendingHint = h;
+  }
+  function flushHint() {
+    if (!pendingHint || performance.now() - lastSay < 1800) return;
+    const h = pendingHint;
+    pendingHint = null;
+    if (h.type === 'dry') say('湯燒乾了，鍋底開始焦了！快加湯或關火！', 'warn');
+    else if (h.type === 'low') say('湯快燒乾了，記得按「加湯」！', 'warn');
+    else if (h.type === 'over') say(h.name + '煮太久了，快要爛掉了！', 'warn');
+    else if (h.type === 'done') say(h.name + '熟了，可以上菜了！', 'A');
+  }
+
+  function canCook() {
+    return !state.busy && $('modal').hidden && !$('screen-cook').hidden && !document.hidden;
+  }
+
+  function advance(sec) {
+    const changes = K.tick(state.cook, sec);
+    changes.forEach(function (ch) {
+      if (ch.type === 'stage' && ch.to === 'done' && H.byId[ch.id].protein) hint({ type: 'done', name: H.byId[ch.id].name });
+      else if (ch.type === 'stage' && ch.to === 'over') hint({ type: 'over', name: H.byId[ch.id].name });
+      else if (ch.type === 'low' || ch.type === 'dry') hint({ type: ch.type });
+    });
+    if (changes.some(function (ch) { return ch.type === 'dry'; })) state.pot.shake(300, 1);
+    syncCook();
+  }
+
+  let lastTick = 0;
+  function loop() {
+    const now = performance.now();
+    const dt = Math.min(0.5, (now - lastTick) / 1000);
+    lastTick = now;
+    if (canCook()) {
+      advance(dt);
+      flushHint();
+    }
+  }
+
+  function changeFire(delta) {
+    const before = state.cook.fire;
+    K.setFire(state.cook, before + delta);
+    if (state.cook.fire === before) return;
+    const f = state.cook.fire;
+    if (f === 0) say('關火了，食材暫時不會繼續煮。', '');
+    else if (f === 3) say('開大火！煮得快，湯也乾得快。', 'warn');
+    else say('轉' + K.FIRE[f].name + '。', '');
+    syncCook();
+  }
+
+  function addSoup() {
+    const added = K.addSoup(state.cook);
+    if (!added) { say('湯已經滿了，再加就要溢出來了！', 'warn'); return; }
+    state.pot.splash(100, 50);
+    say(state.cook.burn > 0 ? '加湯救回來了，不過鍋底的焦味還在……' : '加了一大勺高湯。', '');
+    syncCook();
+  }
+
+  // ── 加入／撈出 ──
+  function fly(fromEl, id, slot, done) {
+    const img = fromEl && fromEl.querySelector('img');
+    if (!img || H.Render.reduceMotion || !img.animate) { done(); return; }
+    const src = img.getBoundingClientRect();
+    const dst = state.pot.screenPos(slot);
+    const f = spriteImg(id, 'flyer');
+    f.style.left = src.left + 'px';
+    f.style.top = src.top + 'px';
+    f.style.width = src.width + 'px';
+    f.style.height = src.height + 'px';
+    document.body.appendChild(f);
+    const dx = dst.x - (src.left + src.width / 2);
+    const dy = dst.y - (src.top + src.height / 2);
+    const lift = Math.min(160, Math.abs(dy) * 0.4 + 60);
+    const anim = f.animate([
+      { transform: 'translate(0,0) scale(1) rotate(0deg)' },
+      { transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - lift) + 'px) scale(1.25) rotate(200deg)', offset: 0.5 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.6) rotate(360deg)' },
+    ], { duration: 520, easing: 'ease-in' });
+    let finished = false;
+    const finish = function () { if (finished) return; finished = true; f.remove(); done(); };
+    anim.onfinish = finish;
+    setTimeout(finish, 900);
+  }
+
+  function addIngredient(id, fromEl) {
+    const it = H.byId[id];
+    const c = counts();
+    if (state.order.length >= cfg.maxTotal) {
+      say('鍋子已經在抗議了！放不下了啦！', 'warn');
+      state.pot.shake(300, 2);
+      return;
+    }
+    if ((c[id] || 0) >= cfg.maxPerItem) {
+      say(it.name + '已經夠多了，換點別的吧！', 'warn');
+      return;
+    }
+    state.order.push(id);
+    const wasLit = state.cook.lit;
+    K.add(state.cook, id);
+    const slot = state.order.length - 1;
+    const qi = state.quipIdx[id] || 0;
+    state.quipIdx[id] = qi + 1;
+    say((wasLit ? '' : '開火了！') + it.quips[qi % it.quips.length], it.tier);
+    updateCardBadge(id);
+    renderPotList();
+    fly(fromEl, id, slot, function () {
+      state.pot.setItems(state.order, true);
+      if (it.tier === 'D') state.pot.shake(400, 2);
+    });
+  }
+
+  // 「－」撈出最後放進去的那一份
+  function removeOne(id) {
+    removeAt(state.order.lastIndexOf(id));
+  }
+
+  function removeAt(i) {
+    if (i < 0 || i >= state.order.length) return;
+    const id = state.order[i];
+    state.order.splice(i, 1);
+    K.removeAt(state.cook, i);
+    say('把' + H.byId[id].name + '撈出來了。', '');
+    state.pot.setItems(state.order, false);
+    updateCardBadge(id);
+    renderPotList();
+  }
+
+  // ── 對話框 ──
+  let lastFocus = null;
+  function openModal(title, body, actions) {
+    lastFocus = document.activeElement;
+    $('modal-title').textContent = title;
+    const b = $('modal-body');
+    b.innerHTML = '';
+    (Array.isArray(body) ? body : [body]).forEach(function (n) {
+      b.appendChild(typeof n === 'string' ? el('p', { text: n }) : n);
+    });
+    const a = $('modal-actions');
+    a.innerHTML = '';
+    actions.forEach(function (act) {
+      const btn = el('button', { type: 'button', class: 'btn ' + (act.primary ? 'btn-primary' : 'btn-ghost'), text: act.label });
+      btn.addEventListener('click', function () {
+        if (act.keepOpen) { act.run && act.run(btn); return; }
+        closeModal();
+        if (act.run) act.run(btn);
+      });
+      a.appendChild(btn);
+    });
+    $('modal').hidden = false;
+    const first = a.querySelector('.btn-primary') || a.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function closeModal() {
+    $('modal').hidden = true;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function potChips() {
+    const c = counts();
+    const wrap = el('div', { class: 'mini-chips' });
+    Object.keys(c).forEach(function (id) {
+      wrap.appendChild(el('span', {}, [spriteImg(id), document.createTextNode(H.byId[id].name + (c[id] > 1 ? '×' + c[id] : ''))]));
+    });
+    return wrap;
+  }
+
+  // ── 清空、完成 ──
+  function clearPot() {
+    if (!state.order.length) { say('鍋子本來就是空的喔。', ''); return; }
+    openModal('確定要清空鍋子嗎？', '鍋裡的 ' + state.order.length + ' 份食材會全部倒掉。', [
+      { label: '先不要' },
+      { label: '倒掉重來', primary: true, run: function () {
+        const ids = Object.keys(counts());
+        state.order = [];
+        state.cook = K.create();
+        state.pot.setItems(state.order, false);
+        ids.forEach(updateCardBadge);
+        renderPotList();
+        say('鍋子洗乾淨了，也重新裝滿湯，重新開始吧！', '');
+      } },
+    ]);
+  }
+
+  function finish() {
+    if (!state.order.length) { say('鍋裡還是空的，先放點東西吧！', 'warn'); return; }
+    const ev = K.evaluate(K.snapshot(state.cook));
+    const names = function (list) {
+      const seen = [];
+      list.forEach(function (it) { if (seen.indexOf(it.name) < 0) seen.push(it.name); });
+      return seen.join('、');
+    };
+    const warns = [];
+    if (ev.raw.length || ev.half.length) warns.push('還沒熟：' + names(ev.raw.concat(ev.half)));
+    if (ev.over.length) warns.push('煮過頭：' + names(ev.over));
+    if (ev.burn > 0) warns.push('鍋底燒焦了');
+    const body = ['鍋裡有 ' + state.order.length + ' 份食材：', potChips()];
+    if (warns.length) body.push(el('p', { class: 'warn-box', text: warns.join('；') + '。現在上菜會被扣火候分數。' }));
+    body.push(el('p', { class: 'note', text: '上菜後就不能再加料了。' }));
+    openModal('確定要上菜了嗎？', body, [
+      { label: '再煮一下' },
+      { label: '上菜！', primary: true, run: function () {
+        setBusy(true);
+        say('蓋上鍋蓋……評審準備試吃！', '');
+        state.pot.playLid(function () {
+          setBusy(false);
+          showResult();
+        });
+      } },
+    ]);
+  }
+
+  function setBusy(busy) {
+    state.busy = busy;
+    ['btn-clear', 'btn-finish', 'btn-soup', 'fire-up', 'fire-down'].forEach(function (id) { $(id).disabled = busy; });
+    $('grid').style.pointerEvents = busy ? 'none' : '';
+    $('pot-items').style.pointerEvents = busy ? 'none' : '';
+  }
+
+  // ── 結果頁 ──
+  function showResult() {
+    const snap = K.snapshot(state.cook);
+    const r = H.Scoring.score(counts(), snap);
+    state.result = r;
+    $('screen-cook').hidden = true;
+    $('screen-result').hidden = false;
+    $('screen-result').scrollTop = 0;
+
+    if (state.resultPot) state.resultPot.destroy();
+    state.resultPot = new H.Render.Pot($('result-pot'));
+    state.resultPot.setItems(state.order, false);
+    state.resultPot.setCook({ level: snap.level, burn: snap.burn, fire: 1, stages: snap.pieces.map(function (p) { return p.stage; }) });
+    const fx = r.events.slice(0, 2).map(function (e) { return e.fx; });
+    state.resultPot.setFx(fx);
+
+    const judge = $('judge-img');
+    judge.classList.remove('flee');
+    void judge.offsetWidth;
+    judge.classList.remove('sick');
+    if (fx.indexOf('judge-flee') >= 0) judge.classList.add('flee');
+    else if (fx.indexOf('raw') >= 0) judge.classList.add('sick');
+
+    // 分數跳動
+    const totalEl = $('r-total');
+    const start = performance.now();
+    const dur = H.Render.reduceMotion ? 0 : 900;
+    (function tick(now) {
+      const p = dur ? Math.min(1, (now - start) / dur) : 1;
+      totalEl.textContent = Math.round(r.total * p);
+      if (p < 1) requestAnimationFrame(tick);
+    })(start);
+    $('r-grade').textContent = r.grade;
+
+    const S = H.Scoring;
+    const ul = $('r-items');
+    ul.innerHTML = '';
+    S.ITEM_KEYS.forEach(function (k) {
+      const bar = el('i');
+      ul.appendChild(el('li', { class: 'bar-row' }, [
+        el('span', { text: S.ITEM_NAMES[k] }),
+        el('div', { class: 'meter' }, [bar]),
+        el('span', { class: 'val', text: r.parts[k] + '/' + S.MAX[k] }),
+      ]));
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.width = (r.parts[k] / S.MAX[k] * 100) + '%'; }); });
+    });
+
+    $('r-cook').textContent = cookLine(r);
+    $('r-cook').dataset.bad = String(r.penalty > 0);
+
+    $('r-disaster').textContent = r.disaster + '%' + (r.disaster === 0 ? '　平安無事' : '');
+    const dbar = $('r-disaster-bar');
+    dbar.style.width = '0';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { dbar.style.width = r.disaster + '%'; }); });
+
+    const weird = $('r-weird');
+    weird.innerHTML = '';
+    if (r.weirdest) {
+      weird.appendChild(spriteImg(r.weirdest.id));
+      weird.appendChild(document.createTextNode(r.weirdest.name + '（' + H.Tiers[r.weirdest.tier].name + '）'));
+    } else {
+      weird.textContent = '沒有，你是個正派廚師';
+    }
+    $('r-best').textContent = r.best ? r.best.name : '各自為政';
+    $('r-events').textContent = r.events.length ? r.events.map(function (e) { return e.name; }).join('、') : '無';
+    $('r-comment').textContent = r.comment;
+    $('btn-share').focus({ preventScroll: true });
+  }
+
+  function cookLine(r) {
+    const c = r.cooking;
+    const head = '五項合計 ' + Math.round(r.sum) + ' 分';
+    if (!c || !r.penalty) {
+      return head + '，火候不扣分' + (c && c.graded ? '（每樣都煮得剛好）' : '') + '。';
+    }
+    const parts = [];
+    if (c.raw.length) parts.push('生 ' + c.raw.length + ' 份');
+    if (c.half.length) parts.push('半熟 ' + c.half.length + ' 份');
+    if (c.over.length) parts.push('煮過頭 ' + c.over.length + ' 份');
+    if (c.burn > 0) parts.push('鍋底燒焦 ' + Math.round(c.burn) + '%');
+    return head + '，火候扣 ' + r.penalty + ' 分（' + parts.join('、') + '）。';
+  }
+
+  // ── 玩法說明 ──
+  function openHelp() {
+    const sec = function (title, lines) {
+      return el('section', { class: 'help-sec' }, [el('h4', { text: title })].concat(lines.map(function (t) { return el('p', { text: t }); })));
+    };
+    openModal('怎麼玩', [
+      sec('目標', ['煮一鍋酸菜白肉鍋，按「完成料理！」讓評審打分數。想認真煮正統鍋，或故意丟皮鞋鍵盤進去都可以。']),
+      sec('放食材', ['點下方的食材卡丟進鍋裡。同一種最多 3 份，整鍋最多 20 份。', '點鍋裡的食材，或鍋內清單的「－」，可以撈出來。']),
+      sec('顧火候', [
+        '第一份食材下鍋就會自動開中火，開始計時。每份食材從下鍋那一刻開始煮，熟度會從「生 → 半熟 → 剛好 → 過頭」變化，鍋內清單上看得到。',
+        '肉和海鮮一定要煮熟；青菜、冬粉、魚片煮太久會爛。訣竅是先下肉、最後下青菜和冬粉。',
+        '火越大煮得越快，湯也乾得越快。湯燒乾鍋底就會焦，記得按「加湯」。想慢慢挑食材可以先關火，關火時不會繼續煮。',
+      ]),
+      sec('評分', ['正統程度 30、食材搭配 25、創意程度 20、鍋子存活度 15、整體完成度 10，滿分 100。', '沒熟、煮過頭、燒焦會另外扣火候分數，最多扣 30 分。災難指數另外顯示，不影響分數。']),
+    ], [{ label: '開始煮！', primary: true }]);
+    try { localStorage.setItem(HELP_KEY, '1'); } catch (e) { /* 無痕模式可能不能存 */ }
+  }
+
+  // ── 分享 ──
+  function openShare() {
+    const r = state.result;
+    if (!r) return;
+    let card;
+    try {
+      card = H.Share.buildCard(r, $('result-pot'));
+    } catch (e) {
+      openModal('產生成績卡失敗', '錯誤訊息：' + e.message, [{ label: '關閉' }]);
+      return;
+    }
+    const preview = el('img', { class: 'card-preview', alt: '料理成績卡預覽', src: card.toDataURL('image/png') });
+    const body = [preview];
+    const actions = [];
+    if (H.Share.canNativeShare()) {
+      actions.push({ label: '分享', primary: true, keepOpen: true, run: function (btn) {
+        btn.disabled = true;
+        H.Share.nativeShare(card, r).catch(function (e) {
+          if (e && e.name === 'AbortError') return;
+          H.Share.download(card);
+          say('這台裝置不能直接分享圖片，已改成下載。', 'warn');
+        }).then(function () { btn.disabled = false; });
+      } });
+    }
+    actions.push({ label: '下載圖片', primary: !actions.length, keepOpen: true, run: function () { H.Share.download(card); } });
+    actions.push({ label: '到 Threads 發文', keepOpen: true, run: function () { window.open(H.Share.threadsURL(r), '_blank', 'noopener'); } });
+    actions.push({ label: '關閉' });
+    if (location.protocol === 'file:') {
+      body.push(el('p', { class: 'note', text: '目前是本機模式（file://），瀏覽器不允許系統分享，請先下載圖片，再到 Threads 發文時附上。部署到 HTTPS 網址後，手機就能直接分享。' }));
+    } else if (!H.Share.canNativeShare()) {
+      body.push(el('p', { class: 'note', text: '這個瀏覽器不支援直接分享圖片，請先下載圖片，再到 Threads 發文時附上。' }));
+    }
+    openModal('料理成績卡', body, actions);
+  }
+
+  // ── 新的一局 ──
+  function newGame() {
+    state.order = [];
+    state.cook = K.create();
+    pendingHint = null;
+    state.quipIdx = {};
+    state.result = null;
+    H.Categories.forEach(function (c) {
+      state.layout[c.id] = shuffle(H.Ingredients.filter(function (it) { return it.cat === c.id; }).map(function (it) { return it.id; }));
+    });
+    if (state.resultPot) { state.resultPot.destroy(); state.resultPot = null; }
+    state.pot.setItems([], false);
+    $('screen-result').hidden = true;
+    $('screen-cook').hidden = false;
+    renderTabs();
+    renderGrid();
+    renderPotList();
+    say('歡迎光臨！今天想煮什麼鍋？正統的、創意的、還是……奇怪的？', '');
+  }
+
+  function init() {
+    $('boss-img').src = H.Render.spriteURL('boss', 4);
+    $('judge-img').src = H.Render.spriteURL('judge', 4);
+    state.pot = new H.Render.Pot($('pot'));
+
+    $('pot').addEventListener('click', function (e) {
+      const i = state.pot.hitTest(e.clientX, e.clientY);
+      if (i >= 0) removeAt(i);
+    });
+    $('btn-clear').addEventListener('click', clearPot);
+    $('btn-finish').addEventListener('click', finish);
+    $('btn-share').addEventListener('click', openShare);
+    $('btn-restart').addEventListener('click', newGame);
+    $('btn-soup').addEventListener('click', addSoup);
+    $('fire-up').addEventListener('click', function () { changeFire(1); });
+    $('fire-down').addEventListener('click', function () { changeFire(-1); });
+    $('btn-help').addEventListener('click', openHelp);
+    $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+
+    newGame();
+    lastTick = performance.now();
+    setInterval(loop, 200);
+
+    let seen = false;
+    try { seen = localStorage.getItem(HELP_KEY) === '1'; } catch (e) { /* 讀不到就當第一次 */ }
+    if (!seen) openHelp();
+  }
+
+  H.UI = {
+    init: init, state: state, addIngredient: addIngredient, removeOne: removeOne, removeAt: removeAt, counts: counts,
+    showResult: showResult, newGame: newGame, advance: advance, changeFire: changeFire, addSoup: addSoup, openHelp: openHelp,
+  };
+})(window.HotPot = window.HotPot || {});
+
+</script>
+  <script>
+(function (H) {
+  'use strict';
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', H.UI.init);
+  else H.UI.init();
+})(window.HotPot);
+
+</script>
 </body>
 </html>
