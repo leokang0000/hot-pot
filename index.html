@@ -436,6 +436,8 @@ button { font: inherit; color: inherit; }
   // 肉類
   add('pork-belly', '五花肉', 'meat', 'S', '肥瘦相間的白肉主角', ['白肉下鍋，這鍋開始有靈魂了！', '五花肉：我才是今天的主角。', '肥瘦三層，湯頭香到隔壁攤。']);
   add('pork-slice', '豬肉片', 'meat', 'A', '涮兩下就能吃', ['薄薄一片，涮一下剛剛好。', '沒有五花肉，豬肉片也撐得住場面。']);
+  add('beef', '牛肉片', 'meat', 'A', '油花漂亮的雪花牛', ['牛肉片涮三下，粉紅色最好吃。', '白肉鍋裡來了一位紅肉貴賓。']);
+  add('lamb', '羊肉捲', 'meat', 'A', '北方涮鍋的老朋友', ['羊肉配酸白菜，東北老鄉點頭了。', '羊肉捲一下鍋，香氣跟著冒出來。']);
   add('blood-sausage', '血腸', 'meat', 'A', '東北酸菜鍋的經典配角', ['懂吃！血腸是東北人的堅持。', '老饕才知道要加血腸。']);
   add('bacon', '培根', 'meat', 'B', '煙燻味有點搶戲', ['早餐跑錯鍋了吧？', '培根的煙燻味正在跟酸白菜談判。']);
   add('sausage', '香腸', 'meat', 'B', '夜市烤香腸掉進鍋', ['這是從隔壁烤香腸攤偷來的嗎？', '香腸：我只是路過。']);
@@ -485,6 +487,7 @@ button { font: inherit; color: inherit; }
   // 調味料
   add('garlic', '蒜頭', 'seasoning', 'A', '香氣基本款', ['蒜頭爆香，整條街都聞到了。', '有蒜頭，才有台灣味。']);
   add('scallion', '蔥', 'seasoning', 'A', '撒一把，香氣倍增', ['撒一把蔥花，顏值加分！', '蔥：我負責畫龍點睛。']);
+  add('coriander', '香菜', 'seasoning', 'A', '愛的人超愛', ['香菜一撒，愛的人歡呼，討厭的人默默撥開。', '香菜：不愛我是你的損失。']);
   add('chili', '辣椒', 'seasoning', 'A', '小辣怡情', ['加點辣，湯頭更有精神。', '小心，辣椒籽會噴！'], { tint: '#e0603a', tintWeight: 0.5 });
   add('sesame-paste', '麻醬', 'seasoning', 'A', '東北沾醬三寶之一', ['麻醬到位，東北老鄉點頭了。', '濃郁麻醬，沾什麼都好吃。'], { tint: '#c9a46a' });
   add('chive-sauce', '韭菜花醬', 'seasoning', 'A', '東北沾醬三寶之二', ['韭菜花醬，正宗吃法！', '這味道，老闆說你是內行人。']);
@@ -537,10 +540,41 @@ button { font: inherit; color: inherit; }
   add('easycard', '悠遊卡', 'weird', 'D', '餘額 87 元', ['嗶——扣款成功。', '悠遊卡：這鍋不在捷運路線上。']);
   add('receipt', '發票', 'weird', 'D', '說不定會中獎', ['發票先別煮，月底要對獎！', '這鍋如果中獎，評審要分一半。']);
 
+  // 下鍋方式（render.js 畫鍋子用），沒列出的依分類預設：
+  // sink 半沉、deep 沉比較深、float 浮在湯面、lean 斜靠鍋邊、scatter 散成碎塊、strands 散成細條、
+  // pour 倒進去化開、melt 丟進去化開。trace 是化開後留在湯面的痕跡，liquid 是倒進去的液體顏色（省略時用 tint）
+  const POT_DEFAULT = { drink: 'pour', fruit: 'float', dessert: 'float', seasoning: 'scatter' };
+  const POT = {
+    'chicken-cutlet': 'lean', 'fried-chicken': 'lean', 'corn': 'lean', 'keyboard': 'lean',
+    'toilet-brush': 'lean', 'remote': 'lean', 'tire': 'lean', 'fan': 'lean',
+    'popcorn': 'float', 'rubber-duck': 'float', 'receipt': 'float', 'easycard': 'float', 'lego': 'float', 'slipper': 'float',
+    'key': 'deep', 'phone': 'deep', 'mouse': 'deep',
+    'kimchi': 'scatter', 'tapioca': 'scatter',
+    'glass-noodle': { mode: 'strands', strand: ['#e6e8e4', '#ffffff'] },
+    'udon': { mode: 'strands', strand: ['#efe6cc', '#fffaea'], thick: true },
+    'ramen': { mode: 'strands', strand: ['#e8c45a', '#f8e08e'] },
+    'rice-wine': { mode: 'pour', liquid: '#eef0e8' },
+    'milk': { mode: 'pour', trace: 'curd' },
+    'beer': { mode: 'pour', trace: 'foam' },
+    'cola': { mode: 'pour', trace: 'fizz' },
+    'bubble-tea': { mode: 'pour', trace: 'pearls' },
+    'egg': { mode: 'pour', trace: 'eggflower', liquid: '#f5d36a' },
+    'sesame-paste': { mode: 'pour', trace: 'dollop' },
+    'chive-sauce': { mode: 'pour', trace: 'dollop', liquid: '#5f8f3a' },
+    'fermented-tofu': { mode: 'pour', trace: 'dollop' },
+    'curry': { mode: 'melt', trace: 'dollop' },
+    'cheese': { mode: 'melt', trace: 'cheese' },
+    'ice-cream': { mode: 'melt', trace: 'icecream' },
+    'chocolate': { mode: 'melt', trace: 'swirl' },
+    'pudding': { mode: 'melt', trace: 'pudding' },
+  };
+
   const PROTEIN_EXTRA = ['frozen-tofu', 'tofu', 'tofu-skin', 'duck-blood'];
   list.forEach(function (it, i) {
     it.order = i;
     it.protein = it.cat === 'meat' || it.cat === 'seafood' || PROTEIN_EXTRA.indexOf(it.id) >= 0;
+    const pot = POT[it.id] || POT_DEFAULT[it.cat] || 'sink';
+    it.pot = typeof pot === 'string' ? { mode: pot } : pot;
   });
 
   H.Ingredients = list;
@@ -686,6 +720,26 @@ button { font: inherit; color: inherit; }
       '.kffffFFffffffk.',
       '..kkfffffFffkk..',
       '....kkkkkkkk....',
+      E, E, E, E] },
+    'beef': { palette: { r: '#b8322a', R: '#7e1d18', W: '#f6e1da' }, rows: [E, E, E, E,
+      '...kkkkkkkkkk...',
+      '.kkrrWrrrrrWrkk.',
+      'krrWWrrRrrrrWrrk',
+      'krrrrrWWrrRrrrrk',
+      'kRrrWrrrrrrWWrrk',
+      'krrrrrrWrrrrrRrk',
+      '.kkrrRrrrWrrrkk.',
+      '...kkkkkkkkkk...',
+      E, E, E, E] },
+    'lamb': { palette: { f: '#c4574c', F: '#f6e6de' }, rows: [E, E, E, E,
+      '..kkkkkkkkkk....',
+      '.kfFFffFFffkkk..',
+      'kffFFffFFffkFfk.',
+      'kfFFffFFffkFkfFk',
+      'kFFffFFffFkfkFfk',
+      'kFffFFffFFkFfFk.',
+      '.kffFFffFFkkkk..',
+      '..kkkkkkkkkk....',
       E, E, E, E] },
     'blood-sausage': { palette: { R: '#6e1e1a', F: '#efe2c8' }, rows: [E, E, E, E,
       '..kkkkkkkkkkkk..',
@@ -1090,6 +1144,19 @@ button { font: inherit; color: inherit; }
       '.....kWWWk......',
       '....k.kkk.k.....',
       '...k.......k....'] },
+    'coriander': { rows: [E, E,
+      '.....GG...GG....',
+      '....GGdG.GdGG...',
+      '.....GGd.dGG....',
+      '..GG...dd.......',
+      '.GdGG..d...GG...',
+      '..GGd..d..GdGG..',
+      '....dd.d.dGG....',
+      '......ddd.......',
+      '.......d........',
+      '.......d........',
+      '......dd........',
+      E, E, E] },
     'chili': { rows: [E,
       '..........kk....',
       '.........kGk....',
@@ -1631,7 +1698,7 @@ button { font: inherit; color: inherit; }
   const lacks = function (id) { return function (c) { return !c.set.has(id); }; };
 
   H.Rules = {
-    seasoningIds: ['garlic', 'scallion', 'chili', 'rice-wine', 'sesame-paste', 'chive-sauce', 'fermented-tofu'],
+    seasoningIds: ['garlic', 'scallion', 'coriander', 'chili', 'rice-wine', 'sesame-paste', 'chive-sauce', 'fermented-tofu'],
 
     conflicts: [
       { id: 'milk-curdle', name: '鮮奶＋酸白菜', note: '酸遇到奶，直接凝結', test: function (s) { return all(s, ['milk', 'sour-cabbage']); } },
@@ -1648,6 +1715,7 @@ button { font: inherit; color: inherit; }
       { id: 'clam-wine', name: '蛤蜊＋米酒', ids: ['clam', 'rice-wine'] },
       { id: 'dip-trio', name: '麻醬＋韭菜花醬＋豆腐乳', ids: ['sesame-paste', 'chive-sauce', 'fermented-tofu'] },
       { id: 'dongbei', name: '血腸＋酸白菜', ids: ['blood-sausage', 'sour-cabbage'] },
+      { id: 'lamb-coriander', name: '羊肉捲＋香菜', ids: ['lamb', 'coriander'] },
     ],
 
     specials: [
@@ -1781,7 +1849,7 @@ button { font: inherit; color: inherit; }
   // 中火下幾秒會熟（done）、幾秒會煮過頭（over，null 表示越煮越入味）。
   // 沒列出的食材（調味料、飲料、甜點、水果、奇怪的東西）不計熟度。
   const PROFILE = {
-    'pork-belly': [8, 70], 'pork-slice': [3, 40], 'blood-sausage': [6, 70], 'bacon': [4, 50], 'sausage': [5, 60],
+    'pork-belly': [8, 70], 'pork-slice': [3, 40], 'beef': [2, 30], 'lamb': [3, 40], 'blood-sausage': [6, 70], 'bacon': [4, 50], 'sausage': [5, 60],
     'chicken-cutlet': [3, 30], 'fried-chicken': [3, 30],
     'sour-cabbage': [5, null], 'napa': [6, 60], 'cabbage': [5, 50], 'crown-daisy': [2, 20], 'corn': [10, null],
     'tomato': [5, 60], 'taro': [12, 70], 'sweet-potato': [12, 70], 'kimchi': [2, null],
@@ -2273,6 +2341,106 @@ button { font: inherit; color: inherit; }
     return n1 * (x -= 2.625 / d1) * x + 0.984375;
   }
 
+  function hashStr(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  // 固定種子的亂數：同一份食材每次畫的碎塊、痕跡位置都一樣
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // 像素圖實際有畫的範圍與所有不透明的點
+  const boxCache = {};
+  function spriteBox(id) {
+    if (boxCache[id]) return boxCache[id];
+    const r = H.Sprites.resolve(id);
+    const box = { top: 15, bottom: 0, left: 15, right: 0, pixels: [] };
+    if (r) r.rows.forEach(function (row, y) {
+      for (let x = 0; x < 16; x++) {
+        if (!r.palette[row[x]]) continue;
+        box.pixels.push([x, y]);
+        box.top = Math.min(box.top, y); box.bottom = Math.max(box.bottom, y);
+        box.left = Math.min(box.left, x); box.right = Math.max(box.right, x);
+      }
+    });
+    if (!box.pixels.length) { box.top = 0; box.bottom = 15; box.left = 0; box.right = 15; box.pixels.push([8, 8]); }
+    boxCache[id] = box;
+    return box;
+  }
+
+  // 旋轉像素圖（最近鄰取樣，邊緣維持像素感），輸出 24×24
+  const rotCache = {};
+  function rotatedSprite(img, key, deg) {
+    const ck = key + '@' + deg;
+    if (rotCache[ck]) return rotCache[ck];
+    const src = img.getContext('2d').getImageData(0, 0, 16, 16).data;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 24;
+    const c = cv.getContext('2d');
+    const out = c.createImageData(24, 24);
+    const r = (deg * Math.PI) / 180;
+    const cs = Math.cos(r);
+    const sn = Math.sin(r);
+    for (let y = 0; y < 24; y++) {
+      for (let x = 0; x < 24; x++) {
+        const dx = x - 11.5;
+        const dy = y - 11.5;
+        const sx = Math.round(cs * dx + sn * dy + 7.5);
+        const sy = Math.round(-sn * dx + cs * dy + 7.5);
+        if (sx < 0 || sy < 0 || sx > 15 || sy > 15) continue;
+        const si = (sy * 16 + sx) * 4;
+        const di = (y * 24 + x) * 4;
+        for (let k = 0; k < 4; k++) out.data[di + k] = src[si + k];
+      }
+    }
+    c.putImageData(out, 0, 0);
+    rotCache[ck] = cv;
+    return cv;
+  }
+
+  // 泡在湯裡的部分（waterRow 以下）蓋一層湯色，水面那一列畫亮線
+  let scratch = null;
+  function drawSubmerged(ctx, img, x, y, waterRow, soup) {
+    const n = img.width;
+    if (waterRow >= n) { ctx.drawImage(img, x, y); return; }
+    if (!scratch) { scratch = document.createElement('canvas'); scratch.width = scratch.height = 32; }
+    const sc = scratch.getContext('2d');
+    sc.globalCompositeOperation = 'source-over';
+    sc.clearRect(0, 0, 32, 32);
+    sc.drawImage(img, 0, 0);
+    sc.globalCompositeOperation = 'source-atop';
+    const r0 = Math.max(0, waterRow);
+    sc.fillStyle = 'rgba(' + soup.map(Math.round).join(',') + ',0.62)';
+    sc.fillRect(0, r0, n, n - r0);
+    if (waterRow >= 0) {
+      sc.fillStyle = rgbHex(mix(soup, [255, 255, 255], 0.45));
+      sc.fillRect(0, waterRow, n, 1);
+    }
+    ctx.drawImage(scratch, 0, 0, n, n, x, y, n, n);
+  }
+
+  function ringPixels(ctx, cx, cy, rx, ry) {
+    const n = Math.max(8, Math.round(Math.PI * 2 * rx));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      ctx.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), 1, 1);
+    }
+  }
+
+  function liquidColor(id) {
+    const it = H.byId[id] || {};
+    return (it.pot && it.pot.liquid) || it.tint || '#e8dcc0';
+  }
+
   // ── 鍋子靜態圖層（只畫一次）──
   // back：整個鍋子，鍋口內是深色的鍋壁；front：同一個鍋子但鍋口挖空，蓋在湯和食材上面
   let layers = null;
@@ -2365,6 +2533,141 @@ button { font: inherit; color: inherit; }
     return out;
   })();
 
+  // 斜靠鍋邊的位置（鍋口橢圓上的角度，270 是正後方），依序使用；用完了就改成半沉
+  const LEAN_ANGLES = [240, 300, 210, 330, 262, 278, 185, 355];
+  // 泡在湯裡的比例
+  const SINK_DEPTH = { sink: 0.45, deep: 0.7, float: 0.2, melt: 0.45 };
+
+  // 每份食材下鍋時就決定好的外觀細節（碎塊、細條、痕跡的位置），之後每格都照著畫
+  function makeItem(id, key) {
+    const def = H.byId[id];
+    const style = (def && def.pot) || { mode: 'sink' };
+    const rnd = seeded(hashStr(key));
+    const item = { id: id, key: key, style: style, born: -1e9, splashed: true, lean: -1 };
+    if (style.mode === 'scatter') {
+      const box = spriteBox(id);
+      item.frags = [];
+      for (let n = 0; n < 7; n++) {
+        const w = 2 + Math.floor(rnd() * 3);
+        const h = 2 + Math.floor(rnd() * 2);
+        const px = box.pixels[Math.floor(rnd() * box.pixels.length)];
+        const a = rnd() * Math.PI * 2;
+        const rr = Math.sqrt(rnd());
+        item.frags.push({
+          sx: Math.max(0, Math.min(16 - w, px[0] - (w >> 1))), sy: Math.max(0, Math.min(16 - h, px[1] - (h >> 1))), w: w, h: h,
+          dx: Math.round(Math.cos(a) * rr * 14 - w / 2), dy: Math.round(Math.sin(a) * rr * 6 - h / 2), delay: n * 45,
+        });
+      }
+    }
+    if (style.mode === 'strands') {
+      item.strands = [];
+      for (let n = 0; n < 6; n++) {
+        item.strands.push({ dx: Math.round((rnd() - 0.5) * 16), dy: Math.round((rnd() - 0.5) * 9), len: 8 + Math.floor(rnd() * 8), slope: (rnd() - 0.5) * 0.6, phase: rnd() * 6, amp: 0.6 + rnd() });
+      }
+    }
+    const tr = style.trace;
+    if (tr) {
+      const n = { curd: 12, foam: 9, pearls: 7, eggflower: 5, cheese: 3, pudding: 4 }[tr] || 0;
+      const area = { curd: [22, 9], foam: [7, 3], pearls: [16, 7], eggflower: [20, 8], cheese: [5, 2], pudding: [9, 3] }[tr] || [0, 0];
+      item.dots = [];
+      for (let k = 0; k < n; k++) {
+        item.dots.push({ x: Math.round((rnd() * 2 - 1) * area[0]), y: Math.round((rnd() * 2 - 1) * area[1]), len: 5 + Math.floor(rnd() * 6), phase: rnd() * 6 });
+      }
+      if (tr === 'cheese') {
+        item.strings = [0, 1, 2].map(function () {
+          const a = rnd() * Math.PI * 2;
+          const d = 12 + rnd() * 8;
+          return { x: Math.round(Math.cos(a) * d), y: Math.round(Math.sin(a) * d * 0.45), phase: rnd() * 6 };
+        });
+      }
+    }
+    return item;
+  }
+
+  function modeOf(it) { return it.style.mode === 'lean' && it.lean < 0 ? 'sink' : it.style.mode; }
+
+  // 化開後留在湯面的痕跡。c 是位置中心，age 是開始化開後的毫秒數
+  const SOLID_TRACE = { pearls: true, cheese: true, pudding: true };
+  const TRACES = {
+    curd: function (ctx, c, it, age, t) {
+      ctx.fillStyle = '#fffdf2';
+      it.dots.forEach(function (d) { ctx.fillRect(c.x + d.x + Math.round(Math.sin(t / 1500 + d.phase)), c.y + d.y, d.len > 8 ? 2 : 1, 1); });
+    },
+    foam: function (ctx, c, it, age) {
+      const f = 1 - age / 5000;
+      if (f <= 0) return;
+      ctx.globalAlpha *= f;
+      it.dots.forEach(function (d, n) {
+        ctx.fillStyle = n % 3 ? '#fffaf0' : '#f2e2b0';
+        ctx.fillRect(c.x + d.x - 1, c.y + d.y - 1, 3, 2);
+      });
+    },
+    pearls: function (ctx, c, it, age, t) {
+      it.dots.forEach(function (d) {
+        const y = c.y + d.y + Math.round(Math.sin(t / 400 + d.phase) * 0.6);
+        ctx.fillStyle = '#2a1a12'; ctx.fillRect(c.x + d.x, y, 2, 2);
+        ctx.fillStyle = '#7a5a48'; ctx.fillRect(c.x + d.x, y, 1, 1);
+      });
+    },
+    eggflower: function (ctx, c, it, age, t) {
+      it.dots.forEach(function (d) {
+        for (let k = 0; k < d.len; k++) {
+          const x = c.x + d.x + k - (d.len >> 1);
+          const y = c.y + d.y + Math.round(Math.sin(k / 2.5 + d.phase + t / 1800) * 0.6);
+          ctx.fillStyle = '#fffbe8'; ctx.fillRect(x, y, 1, 1);
+          if ((k + d.len) % 3) { ctx.fillStyle = '#f2d36e'; ctx.fillRect(x, y + 1, 1, 1); }
+        }
+      });
+    },
+    dollop: function (ctx, c, it, age) {
+      const f = 1 - age / 3500;
+      if (f <= 0) return;
+      ctx.globalAlpha *= f;
+      const r = Math.round(3 + (1 - f) * 6);
+      pxEllipse(ctx, c.x, c.y, r, Math.max(1, Math.round(r * 0.45)), liquidColor(it.id));
+    },
+    cheese: function (ctx, c, it, age, t) {
+      // 牽絲：中間往下垂的細線
+      ctx.fillStyle = '#fde68a';
+      it.strings.forEach(function (s) {
+        for (let k = 1; k < 14; k++) {
+          const p = k / 14;
+          const sag = Math.sin(p * Math.PI) * (2 + Math.sin(t / 900 + s.phase));
+          ctx.fillRect(Math.round(c.x + s.x * p), Math.round(c.y + s.y * p + sag), 1, 1);
+        }
+      });
+      it.dots.forEach(function (d) { pxEllipse(ctx, c.x + d.x, c.y + d.y, 4, 2, '#f5c542'); });
+      ctx.fillStyle = '#fff2a8';
+      it.dots.forEach(function (d) { ctx.fillRect(c.x + d.x - 2, c.y + d.y - 1, 3, 1); });
+    },
+    icecream: function (ctx, c, it, age) {
+      const r = Math.max(2, Math.round(7 - age / 1500));
+      const base = ctx.globalAlpha;
+      ctx.globalAlpha = base * 0.55;
+      pxEllipse(ctx, c.x, c.y, r + 4, Math.round((r + 4) * 0.45), '#f6cfe0');
+      ctx.globalAlpha = base;
+      pxEllipse(ctx, c.x, c.y - 1, r, Math.max(1, Math.round(r * 0.6)), '#fbe1ec');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(c.x - Math.round(r / 2), c.y - 2, 2, 1);
+    },
+    swirl: function (ctx, c, it, age, t) {
+      ctx.fillStyle = '#4a2a18';
+      for (let a = 0; a < Math.PI * 4; a += 0.3) {
+        const r = 1 + a * 0.9;
+        const b = a + t / 2200;
+        ctx.fillRect(Math.round(c.x + Math.cos(b) * r), Math.round(c.y + Math.sin(b) * r * 0.45), 2, 1);
+      }
+    },
+    pudding: function (ctx, c, it, age, t) {
+      ctx.fillStyle = '#8a4a1a';
+      for (let k = -8; k <= 8; k++) ctx.fillRect(c.x + k, c.y + 3 + Math.round(Math.sin(k / 2 + t / 1500)), 1, 1);
+      it.dots.forEach(function (d) {
+        ctx.fillStyle = '#f2c46d'; ctx.fillRect(c.x + d.x - 1, c.y + d.y, 4, 2);
+        ctx.fillStyle = '#fbe3a0'; ctx.fillRect(c.x + d.x - 1, c.y + d.y, 4, 1);
+      });
+    },
+  };
+
   function Pot(canvas) {
     this.canvas = canvas;
     canvas.width = W;
@@ -2376,6 +2679,10 @@ button { font: inherit; color: inherit; }
     this.steam = [];
     this.bubbles = [];
     this.drops = [];
+    this.pours = [];
+    this.ripples = [];
+    this.fizz = [];
+    this.spread = null;
     this.soup = BASE_SOUP.slice();
     this.cook = { level: 100, burn: 0, fire: 0, stages: [] };
     this.shakeUntil = 0;
@@ -2412,27 +2719,77 @@ button { font: inherit; color: inherit; }
     return { x: cx - 8, y: cy - 12, cx: cx, cy: cy };
   };
 
-  // 依加入順序同步鍋內食材；新出現的食材會有掉落彈跳與水花
+  // 食材在湯面上的位置（水面那一點）；斜靠鍋邊的另外回傳傾斜角度
+  Pot.prototype.anchor = function (i, mode, lean) {
+    if (mode === 'lean' && lean >= 0) {
+      const sf = this.surface();
+      const a = (LEAN_ANGLES[lean] * Math.PI) / 180;
+      const deg = Math.round(((Math.atan2(Math.cos(a) * RX, -Math.sin(a) * RY) * 180) / Math.PI) * 0.75 / 5) * 5;
+      return { x: Math.round(CX + Math.cos(a) * sf.rx * 0.84), y: Math.round(sf.y + Math.sin(a) * sf.ry * 0.84), deg: deg };
+    }
+    const p = this.slotPos(i);
+    return { x: p.cx, y: p.cy };
+  };
+
+  // 點得到的範圍；倒進去或已經化開的食材回傳 null
+  Pot.prototype.bounds = function (i) {
+    const it = this.items[i];
+    const mode = modeOf(it);
+    if (mode === 'pour' || mode === 'melt') return null;
+    const c = this.anchor(i, mode, it.lean);
+    if (mode === 'lean') return { x0: c.x - 10, y0: c.y - 16, x1: c.x + 10, y1: c.y + 4 };
+    if (mode === 'scatter' || mode === 'strands') return { x0: c.x - 15, y0: c.y - 8, x1: c.x + 15, y1: c.y + 7 };
+    const box = spriteBox(it.id);
+    const h = box.bottom - box.top + 1;
+    return { x0: c.x - 9 + box.left, y0: c.y - Math.round(h * (1 - SINK_DEPTH[mode])) - 1, x1: c.x - 6 + box.right, y1: c.y + 4 };
+  };
+
+  // 目前畫面上的湯色（顏色正在擴散時取中間值）
+  Pot.prototype.soupAt = function (t) {
+    const s = this.spread;
+    if (!s) return this.soup;
+    const p = Math.max(0, Math.min(1, (t - s.t0) / s.dur));
+    return p >= 1 ? this.soup : mix(s.from, s.to, p);
+  };
+
+  // 依加入順序同步鍋內食材；新出現的食材依下鍋方式掉進鍋裡或倒進鍋裡，湯色從落點擴散
   Pot.prototype.setItems = function (order, animate) {
     const now = performance.now();
     const prev = {};
-    this.items.forEach(function (it) { prev[it.key] = it.born; });
+    this.items.forEach(function (it) { prev[it.key] = it; });
     const occ = {};
     const self = this;
-    let added = 0;
+    const fresh = [];
+    const from = this.soupAt(now);
+    let lean = 0;
     this.items = order.map(function (id, i) {
       occ[id] = (occ[id] || 0) + 1;
       const key = id + '#' + occ[id];
-      const isNew = prev[key] === undefined;
-      if (isNew && animate) {
-        added++;
-        const p = self.slotPos(i);
-        self.splash(p.cx, p.cy + 2);
+      let it = prev[key];
+      if (!it) {
+        it = makeItem(id, key);
+        if (animate) { it.born = now; it.splashed = false; fresh.push(i); }
       }
-      return { id: id, key: key, born: isNew && animate ? now : (prev[key] !== undefined ? prev[key] : -1e9) };
+      it.lean = it.style.mode === 'lean' && lean < LEAN_ANGLES.length ? lean++ : -1;
+      return it;
     });
     this.soup = soupColor(order);
-    if (added) this.shake(220, 1);
+    fresh.forEach(function (i) {
+      const it = self.items[i];
+      if (it.style.mode !== 'pour') return;
+      const p = self.slotPos(i);
+      self.pours.push({ id: it.id, x: p.cx, y: p.cy, t0: now, color: liquidColor(it.id), rippled: false });
+    });
+    const moved = Math.abs(from[0] - this.soup[0]) + Math.abs(from[1] - this.soup[1]) + Math.abs(from[2] - this.soup[2]) > 3;
+    if (fresh.length && moved) {
+      const i = fresh[fresh.length - 1];
+      const mode = modeOf(this.items[i]);
+      const c = this.anchor(i, mode, this.items[i].lean);
+      const quick = mode === 'pour' || mode === 'melt';
+      this.spread = { from: from, to: this.soup.slice(), x: c.x, y: c.y, t0: now + (mode === 'pour' ? 250 : mode === 'melt' ? 450 : 300), dur: quick ? 1200 : 2400 };
+    } else {
+      this.spread = null;
+    }
   };
 
   // 火候狀態：level 湯量 0–100、burn 燒焦 0–100、fire 火力 0–3、stages 每份食材的熟度
@@ -2449,10 +2806,13 @@ button { font: inherit; color: inherit; }
     this.shakeAmp = amp;
   };
 
-  Pot.prototype.splash = function (x, y) {
-    const light = this.cook.level > 0 ? rgbHex(mix(this.soup, [255, 255, 255], 0.5)) : '#8a5a3a';
-    for (let i = 0; i < 8; i++) {
-      this.drops.push({ x: x, y: y, vx: (Math.random() - 0.5) * 2.4, vy: -1.4 - Math.random() * 1.2, life: 520, born: performance.now(), color: light });
+  // n 顆水花，power 越大濺得越高越遠
+  Pot.prototype.splash = function (x, y, n, power, color) {
+    n = n || 8;
+    power = power || 1;
+    const light = color || (this.cook.level > 0 ? rgbHex(mix(this.soup, [255, 255, 255], 0.5)) : '#8a5a3a');
+    for (let i = 0; i < n; i++) {
+      this.drops.push({ x: x, y: y, vx: (Math.random() - 0.5) * 2.4 * power, vy: (-1.4 - Math.random() * 1.2) * power, life: 520, born: performance.now(), color: light });
     }
   };
 
@@ -2521,6 +2881,42 @@ button { font: inherit; color: inherit; }
       return t - d.born < d.life;
     });
 
+    // 新食材落進湯裡的水花：重的濺得大、輕的濺得小
+    const self = this;
+    this.items.forEach(function (it, i) {
+      if (it.splashed || t - it.born < 170) return;
+      it.splashed = true;
+      const mode = modeOf(it);
+      if (mode === 'pour') return;
+      const c = self.anchor(i, mode, it.lean);
+      const heavy = mode === 'lean' || mode === 'deep' || (H.byId[it.id] || {}).tier === 'D';
+      const light = mode === 'scatter' || mode === 'strands' || mode === 'float';
+      self.splash(c.x, c.y, heavy ? 14 : light ? 4 : 8, heavy ? 1.4 : light ? 0.6 : 1);
+      self.ripples.push({ x: c.x, y: c.y, born: t, life: heavy ? 900 : 650, size: heavy ? 18 : light ? 9 : 13 });
+      self.shake(heavy ? 300 : 160, heavy ? 2 : 1);
+    });
+    // 倒液體：液柱落到湯面的地方一直有小水花
+    this.pours = this.pours.filter(function (p) {
+      const a = t - p.t0;
+      if (a > 250 && a < 850 && wet && Math.random() < 0.5 * k) self.splash(p.x, p.y, 1, 0.6, p.color);
+      if (a > 250 && !p.rippled) { p.rippled = true; self.ripples.push({ x: p.x, y: p.y, born: t, life: 1000, size: 16 }); }
+      return a < 1100;
+    });
+    this.ripples = this.ripples.filter(function (r) { return t - r.born < r.life; });
+    // 可樂：剛倒進去時氣泡很多，之後偶爾冒幾顆
+    if (wet && !reduceMotion) {
+      this.items.forEach(function (it, i) {
+        if (it.style.trace !== 'fizz') return;
+        const age = t - it.born - 250;
+        if (age < 0 || Math.random() >= (age < 6000 ? 0.9 : 0.12) * k || self.fizz.length >= 60) return;
+        const c = self.anchor(i, 'pour', -1);
+        const a = Math.random() * Math.PI * 2;
+        const rr = Math.sqrt(Math.random());
+        self.fizz.push({ x: Math.round(c.x + Math.cos(a) * rr * 18), y: Math.round(c.y + Math.sin(a) * rr * 8), born: t, life: 500 + Math.random() * 500 });
+      });
+    }
+    this.fizz = this.fizz.filter(function (f) { return t - f.born < f.life; });
+
     // 結果頁特效
     if (this.fx.vibrate && !reduceMotion && (t - this.fxStart) % 1400 < 30) this.shake(400, 1);
     if (this.fx.pop && !this.popDone && t - this.fxStart > 600) {
@@ -2582,9 +2978,11 @@ button { font: inherit; color: inherit; }
     ctx.fillRect(knobX - 3, 142, 6, 4);
   };
 
-  Pot.prototype.drawSoup = function (ctx, soup) {
+  Pot.prototype.drawSoup = function (ctx, soup, t) {
     const sf = this.surface();
     const burn = this.cook.burn / 100;
+    const sp = this.spread && !this.fx.bluescreen && t < this.spread.t0 + this.spread.dur ? this.spread : null;
+    if (sp) soup = sp.from;
     if (sf.L <= 0) {
       // 湯燒乾：露出鍋底，越焦越黑
       const bottom = mix([150, 90, 45], [30, 20, 15], burn);
@@ -2598,39 +2996,187 @@ button { font: inherit; color: inherit; }
     const col = burn > 0 ? mix(soup, [60, 40, 25], burn * 0.6) : soup;
     pxEllipse(ctx, CX, sf.y, sf.rx, sf.ry, rgbHex(mix(col, [0, 0, 0], 0.2)));
     pxEllipse(ctx, CX, sf.y + 1, sf.rx - 2, sf.ry - 2, rgbHex(col));
+    if (sp && t > sp.t0) {
+      // 新的湯色從落點往外擴散，邊緣稍微亮一點
+      const p = (t - sp.t0) / sp.dur;
+      const r = Math.round(4 + (1 - (1 - p) * (1 - p)) * SRX * 2.2);
+      const ry = Math.max(1, Math.round(r * 0.5));
+      const nc = burn > 0 ? mix(sp.to, [60, 40, 25], burn * 0.6) : sp.to;
+      const body = rgbHex(nc);
+      const edge = rgbHex(mix(nc, [255, 255, 255], 0.25));
+      const rx2 = sf.rx - 2;
+      const ry2 = sf.ry - 2;
+      for (let y = -ry2; y <= ry2; y++) {
+        const yy = sf.y + 1 + y;
+        const dy = yy - sp.y;
+        if (Math.abs(dy) > ry) continue;
+        const w1 = Math.round(rx2 * Math.sqrt(Math.max(0, 1 - (y * y) / (ry2 * ry2))));
+        const w2 = Math.round(r * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry))));
+        const a = Math.max(CX - w1, sp.x - w2);
+        const b = Math.min(CX + w1, sp.x + w2);
+        if (b <= a) continue;
+        ctx.fillStyle = body;
+        ctx.fillRect(a, yy, b - a, 1);
+        ctx.fillStyle = edge;
+        if (a === sp.x - w2) ctx.fillRect(a, yy, 1, 1);
+        if (b === sp.x + w2) ctx.fillRect(b - 1, yy, 1, 1);
+      }
+    }
     ctx.fillStyle = rgbHex(mix(col, [255, 255, 255], 0.35));
     ctx.fillRect(CX - 52, sf.y - Math.round(sf.ry * 0.6), 16, 1);
     ctx.fillRect(CX + 30, sf.y + Math.round(sf.ry * 0.5), 12, 1);
     ctx.fillRect(CX - 20, sf.y + Math.round(sf.ry * 0.7), 8, 1);
   };
 
+  // 湯面上的痕跡：落水的波紋、化開的食材（蛋花、起司、珍珠…）、可樂氣泡
+  Pot.prototype.drawTraces = function (ctx, t, soup) {
+    const self = this;
+    const wet = this.cook.level > 0;
+    if (wet) {
+      ctx.fillStyle = rgbHex(mix(soup, [255, 255, 255], 0.4));
+      this.ripples.forEach(function (r) {
+        const p = (t - r.born) / r.life;
+        const rx = Math.round(2 + p * r.size);
+        ctx.globalAlpha = 0.7 * (1 - p);
+        ringPixels(ctx, r.x, r.y, rx, Math.max(1, Math.round(rx * 0.45)));
+      });
+    }
+    this.items.forEach(function (it, i) {
+      const tr = it.style.trace;
+      if (!TRACES[tr] || (!wet && !SOLID_TRACE[tr])) return;
+      const pour = it.style.mode === 'pour';
+      const age = t - it.born - (pour ? 250 : 400);
+      if (age < 0) return;
+      ctx.globalAlpha = Math.min(1, age / (pour ? 700 : 1400));
+      TRACES[tr](ctx, self.anchor(i, 'pour', -1), it, age, reduceMotion ? 0 : t);
+    });
+    ctx.globalAlpha = 1;
+    this.fizz.forEach(function (f) {
+      const a = (t - f.born) / f.life;
+      const y = f.y - Math.round(a * 3);
+      if (a < 0.8) {
+        ctx.fillStyle = '#d9c3a0'; ctx.fillRect(f.x, y, 2, 2);
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(f.x, y, 1, 1);
+      } else {
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(f.x - 1, y, 1, 1); ctx.fillRect(f.x + 2, y, 1, 1);
+      }
+    });
+  };
+
   Pot.prototype.drawItems = function (ctx, t, soup) {
     const self = this;
     const wet = this.cook.level > 0;
     const heat = this.cook.fire;
-    const waterline = rgbHex(soup);
+    const L = this.surface().L;
+    const move = !reduceMotion && wet;
     const burnStep = Math.min(4, Math.ceil(this.cook.burn / 25));
     this.drawOrder().forEach(function (i) {
       const it = self.items[i];
-      const p = self.slotPos(i);
-      const bob = reduceMotion || !wet ? 0 : Math.round(Math.sin(t / (500 - heat * 80) + i * 1.7) * (0.6 + heat * 0.4));
+      const mode = modeOf(it);
       const age = t - it.born;
+      if (mode === 'pour' || (mode === 'melt' && age > 1800)) return;
+      const stage = self.cook.stages[i];
+      const img = tintedSprite(it.id, stage, burnStep);
+      if (!img) return;
+      const c = self.anchor(i, mode, it.lean);
       const drop = age >= 0 && age < 500 ? -Math.round(34 * (1 - easeOutBounce(age / 500))) : 0;
-      const img = tintedSprite(it.id, self.cook.stages[i], burnStep);
-      if (img) ctx.drawImage(img, p.x, p.y + bob + drop);
-      if (wet) {
-        ctx.globalAlpha = 0.55;
-        ctx.fillStyle = waterline;
-        ctx.fillRect(p.x, p.y + 12, 16, 4);
+      if (mode === 'scatter') { self.drawScatter(ctx, t, it, img, c, age, soup); return; }
+      if (mode === 'strands') { self.drawStrands(ctx, t, it, c, drop, stage, burnStep, soup); return; }
+      if (mode === 'lean') {
+        const rot = rotatedSprite(img, it.id + '|' + stage + '|' + burnStep, c.deg);
+        const y0 = c.y - 17 + drop + (move ? Math.round(Math.sin(t / 900 + i) * 0.6) : 0);
+        drawSubmerged(ctx, rot, c.x - 12, y0, wet ? c.y + 1 - y0 : 99, soup);
+        return;
+      }
+      // 半沉、沉比較深、浮在湯面、化開中：下半部泡在湯裡，湯越少露出越多
+      const box = spriteBox(it.id);
+      const h = box.bottom - box.top + 1;
+      let depth = SINK_DEPTH[mode];
+      if (mode === 'melt' && age > 400) {
+        const p = (age - 400) / 1400;
+        depth += p * 0.5;
+        ctx.globalAlpha = Math.max(0, 1 - p);
+      }
+      const sub = wet ? Math.round(h * depth * (0.4 + 0.6 * L)) : 0;
+      const float = mode === 'float';
+      const bob = move ? Math.round(Math.sin(t / (float ? 700 : 500 - heat * 80) + i * 1.7) * (float ? 1.4 : 0.6 + heat * 0.4)) : 0;
+      const drift = move && float ? Math.round(Math.sin(t / 2300 + i) * 2) : 0;
+      const y0 = c.y + sub - 1 - box.bottom + bob + drop;
+      drawSubmerged(ctx, img, c.x - 8 + drift, y0, wet ? c.y + bob - y0 : 99, soup);
+      ctx.globalAlpha = 1;
+    });
+  };
+
+  // 散成碎塊：從像素圖切下幾小塊，一塊一塊撒進鍋裡
+  Pot.prototype.drawScatter = function (ctx, t, it, img, c, age, soup) {
+    const wet = this.cook.level > 0;
+    const cover = 'rgba(' + soup.map(Math.round).join(',') + ',0.55)';
+    it.frags.forEach(function (f, n) {
+      const fa = age - f.delay;
+      if (fa < 0) return;
+      const drop = fa < 350 ? -Math.round(30 * (1 - easeOutBounce(fa / 350))) : 0;
+      const bob = !reduceMotion && wet ? Math.round(Math.sin(t / 650 + n * 2.1) * 0.5) : 0;
+      const x = c.x + f.dx;
+      const y = c.y + f.dy + drop + bob;
+      ctx.drawImage(img, f.sx, f.sy, f.w, f.h, x, y, f.w, f.h);
+      if (wet && !drop) { ctx.fillStyle = cover; ctx.fillRect(x, y + f.h - 1, f.w, 1); }
+    });
+  };
+
+  // 散成細條（麵條）：幾條彎彎曲曲的線，下方畫一點影子才看得出來
+  Pot.prototype.drawStrands = function (ctx, t, it, c, drop, stage, burnStep, soup) {
+    const wet = this.cook.level > 0;
+    const brown = [150, 110, 60];
+    let main = hexRgb(it.style.strand[0]);
+    let hi = hexRgb(it.style.strand[1]);
+    if (stage === 'over') { main = mix(main, brown, 0.3); hi = mix(hi, brown, 0.3); }
+    if (burnStep) { main = mix(main, [30, 20, 15], burnStep * 0.18); hi = mix(hi, [30, 20, 15], burnStep * 0.18); }
+    const mc = rgbHex(main);
+    const hc = rgbHex(hi);
+    const shadow = rgbHex(mix(soup, [0, 0, 0], 0.22));
+    const th = it.style.thick ? 2 : 1;
+    const wave = !reduceMotion && wet ? t / 700 : 0;
+    it.strands.forEach(function (s) {
+      for (let k = 0; k < s.len; k++) {
+        const x = c.x + s.dx + k - (s.len >> 1);
+        const y = c.y + s.dy + drop + Math.round((k - (s.len >> 1)) * s.slope + Math.sin(k / 2.2 + s.phase + wave) * s.amp);
+        ctx.fillStyle = shadow;
+        ctx.fillRect(x, y + th, 1, 1);
+        ctx.fillStyle = k % 4 === 1 ? hc : mc;
+        ctx.fillRect(x, y, 1, th);
+      }
+    });
+  };
+
+  // 倒液體：瓶罐斜斜地出現在鍋子上方，液柱倒進湯裡，倒完就收走
+  Pot.prototype.drawPours = function (ctx, t) {
+    this.pours.forEach(function (p) {
+      const a = t - p.t0;
+      const base = sprite(p.id);
+      if (base) {
+        const slide = a < 150 ? Math.round(-20 * (1 - a / 150)) : 0;
+        ctx.globalAlpha = a > 850 ? Math.max(0, 1 - (a - 850) / 250) : 1;
+        ctx.drawImage(rotatedSprite(base, p.id, 115), p.x - 18, slide + 2);
         ctx.globalAlpha = 1;
       }
+      if (a < 100 || a > 850) return;
+      const top = 16;
+      const yTop = a > 700 ? top + Math.round(((p.y - top) * (a - 700)) / 150) : top;
+      const yBot = a < 250 ? top + Math.round(((p.y - top) * (a - 100)) / 150) : p.y;
+      if (yBot <= yTop) return;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - 1, yTop, 2, yBot - yTop);
+      ctx.fillStyle = rgbHex(mix(hexRgb(p.color), [255, 255, 255], 0.45));
+      ctx.fillRect(p.x - 1, yTop, 1, yBot - yTop);
     });
   };
 
   // 由後往前畫
   Pot.prototype.drawOrder = function () {
+    const self = this;
+    const ys = this.items.map(function (it, i) { return self.anchor(i, modeOf(it), it.lean).y; });
     const idx = this.items.map(function (_, i) { return i; });
-    idx.sort(function (a, b) { return SLOTS[a].y - SLOTS[b].y || a - b; });
+    idx.sort(function (a, b) { return ys[a] - ys[b] || a - b; });
     return idx;
   };
 
@@ -2725,13 +3271,15 @@ button { font: inherit; color: inherit; }
     if (t < this.shakeUntil) {
       ctx.translate(Math.round((Math.random() - 0.5) * 2 * this.shakeAmp), Math.round((Math.random() - 0.5) * 2 * this.shakeAmp));
     }
-    const soup = this.fx.bluescreen ? [47, 111, 214] : this.soup;
+    const soup = this.fx.bluescreen ? [47, 111, 214] : this.soupAt(t);
     this.drawFlames(ctx, t);
     ctx.drawImage(this.layers.back, 0, 0);
-    this.drawSoup(ctx, soup);
+    this.drawSoup(ctx, soup, t);
+    this.drawTraces(ctx, t, soup);
     this.drawItems(ctx, t, soup);
     if (this.cook.level > 0) this.drawBubbles(ctx, t, soup);
     ctx.drawImage(this.layers.front, 0, 0);
+    this.drawPours(ctx, t);
     this.drawStove(ctx);
     this.drops.forEach(function (d) {
       ctx.fillStyle = d.color;
@@ -2758,17 +3306,32 @@ button { font: inherit; color: inherit; }
     const ly = ((clientY - rect.top) / rect.height) * HT;
     const order = this.drawOrder().reverse();
     for (let n = 0; n < order.length; n++) {
-      const p = this.slotPos(order[n]);
-      if (lx >= p.x - 1 && lx < p.x + 17 && ly >= p.y - 1 && ly < p.y + 17) return order[n];
+      const b = this.bounds(order[n]);
+      if (b && lx >= b.x0 && lx < b.x1 && ly >= b.y0 && ly < b.y1) return order[n];
     }
     return -1;
   };
 
-  // 某個位置在螢幕上的座標（給飛入動畫當終點）
-  Pot.prototype.screenPos = function (i) {
+  // 第 i 份食材在螢幕上的位置（給飛入動畫當終點）。還沒畫進鍋裡時用 id 判斷下鍋方式；
+  // 倒進去的食材飛到鍋子上方倒的位置
+  Pot.prototype.screenPos = function (i, id) {
     const rect = this.canvas.getBoundingClientRect();
-    const p = this.slotPos(i);
-    return { x: rect.left + (p.cx / W) * rect.width, y: rect.top + ((p.cy - 4) / HT) * rect.height };
+    const it = this.items[i];
+    const def = H.byId[it ? it.id : id];
+    const mode = it ? modeOf(it) : ((def && def.pot) || { mode: 'sink' }).mode;
+    let x;
+    let y;
+    const b = it ? this.bounds(i) : null;
+    if (mode === 'pour') {
+      x = this.slotPos(i).cx; y = 8;
+    } else if (b) {
+      x = (b.x0 + b.x1) / 2; y = (b.y0 + b.y1) / 2;
+    } else {
+      const lean = mode === 'lean' ? this.items.filter(function (o) { return modeOf(o) === 'lean'; }).length : -1;
+      const c = this.anchor(i, lean >= 0 && lean < LEAN_ANGLES.length ? 'lean' : 'sink', lean);
+      x = c.x; y = c.y - 4;
+    }
+    return { x: rect.left + (x / W) * rect.width, y: rect.top + (y / HT) * rect.height };
   };
 
   H.Render = { sprite: sprite, spriteURL: spriteURL, soupColor: soupColor, Pot: Pot, W: W, H: HT, reduceMotion: reduceMotion };
@@ -3184,7 +3747,7 @@ button { font: inherit; color: inherit; }
     const img = fromEl && fromEl.querySelector('img');
     if (!img || H.Render.reduceMotion || !img.animate) { done(); return; }
     const src = img.getBoundingClientRect();
-    const dst = state.pot.screenPos(slot);
+    const dst = state.pot.screenPos(slot, id);
     const f = spriteImg(id, 'flyer');
     f.style.left = src.left + 'px';
     f.style.top = src.top + 'px';
